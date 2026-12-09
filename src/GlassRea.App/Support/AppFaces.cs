@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Protocol;
 using GlassRea.Core.Usage;
 using Microsoft.Win32;
@@ -30,14 +31,14 @@ public static partial class AppFaces
     private static readonly ConcurrentDictionary<string, Lazy<PackageInfo?>> Packages = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>What each kind is, for the explanation beside the Apps list (in the order they're explained).</summary>
-    public static readonly (AppKind Kind, string Title, string Text)[] Kinds =
+    public static (AppKind Kind, string Title, string Text)[] Kinds =>
     [
-        (AppKind.App, "App", "A program you installed and run yourself, like a browser or a game. Shown with its program file."),
-        (AppKind.StoreApp, "Store app", "An app from the Microsoft Store, or installed as an app package. Windows keeps each one in its own package, so all its versions are one app."),
-        (AppKind.Service, "Service", "Works in the background for Windows or for a program, usually with no window: updates, sync, notifications. Several can share one Windows process."),
-        (AppKind.Windows, "Windows", "Windows itself, for traffic that isn't any one program's, like keeping the connection working."),
-        (AppKind.Tunnel, "VPN tunnel", "Your VPN's own connection. It carries every other app's traffic in encrypted form, so it isn't added to the total."),
-        (AppKind.Unknown, "Unknown", "A program that closed before Glass-Rea could tell which one it was."),
+        (AppKind.App, Strings.T("appKind.app.title", "App"), Strings.T("appKind.app.text", "A program you installed and run yourself, like a browser or a game. Shown with its program file.")),
+        (AppKind.StoreApp, Strings.T("appKind.store.title", "Store app"), Strings.T("appKind.store.text", "An app from the Microsoft Store, or installed as an app package. Windows keeps each one in its own package, so all its versions are one app.")),
+        (AppKind.Service, Strings.T("appKind.service.title", "Service"), Strings.T("appKind.service.text", "Works in the background for Windows or for a program, usually with no window: updates, sync, notifications. Several can share one Windows process.")),
+        (AppKind.Windows, Strings.T("appKind.windows.title", "Windows"), Strings.T("appKind.windows.text", "Windows itself, for traffic that isn't any one program's, like keeping the connection working.")),
+        (AppKind.Tunnel, Strings.T("appKind.tunnel.title", "VPN tunnel"), Strings.T("appKind.tunnel.text", "Your VPN's own connection. It carries every other app's traffic in encrypted form, so it isn't added to the total.")),
+        (AppKind.Unknown, Strings.T("appKind.unknown.title", "Unknown"), Strings.T("appKind.unknown.text", "A program that closed before Glass-Rea could tell which one it was.")),
     ];
 
     public static string Glyph(AppKind kind) => kind switch
@@ -86,27 +87,29 @@ public static partial class AppFaces
                 var p = PackageOf(family);
                 var name = p?.DisplayName ?? (string.IsNullOrEmpty(a.Path) ? FamilyTitle(family) : a.Name);
                 var icon = p?.StartId is { } id ? AppIcons.StartPrefix + id : p is not null ? AppIcons.PackagePrefix + family : a.Path;
-                var about = p?.Publisher is { Length: > 0 } by ? $"By {by}" : p is null ? "No longer installed" : "App package";
-                return new AppFace(name, kind, icon, glyph, "Store app", about);
+                var about = p?.Publisher is { Length: > 0 } by ? Strings.F("appFace.byPublisher", "By {0}", by)
+                    : p is null ? Strings.T("appFace.noLongerInstalled", "No longer installed")
+                    : Strings.T("appFace.appPackage", "App package");
+                return new AppFace(name, kind, icon, glyph, Strings.T("appKind.store.title", "Store app"), about);
             }
             case AppKind.Service:
             {
                 var s = Info(ServiceOf(a.Service ?? a.Name) ?? a.Service ?? a.Name);
                 var name = s?.DisplayName ?? (a.Path is not null ? a.Name : a.Service ?? a.Name);
                 var shortName = s?.Name ?? a.Service ?? a.Name;
-                var about = s?.Description is { Length: > 0 } d ? $"{shortName}: {d}" : $"{shortName}: works in the background, with no window";
-                return new AppFace(name, kind, s?.Program, glyph, "Service", about);
+                var about = s?.Description is { Length: > 0 } d ? $"{shortName}: {d}" : Strings.F("appFace.serviceNoWindow", "{0}: works in the background, with no window", shortName);
+                return new AppFace(name, kind, s?.Program, glyph, Strings.T("appKind.service.title", "Service"), about);
             }
             case AppKind.Windows:
-                return new AppFace(a.Name == AppIdentity.System.Name ? "Windows (System)" : a.Name[(AppIdentity.System.Name.Length + 1)..], kind, null, glyph, "Windows",
-                    "Windows itself: traffic that isn't any one program's");
+                return new AppFace(a.Name == AppIdentity.System.Name ? Strings.T("appFace.windowsSystem", "Windows (System)") : a.Name[(AppIdentity.System.Name.Length + 1)..], kind, null, glyph, Strings.T("appKind.windows.title", "Windows"),
+                    Strings.T("appFace.windowsAbout", "Windows itself: traffic that isn't any one program's"));
             case AppKind.Unknown:
-                return new AppFace("Unidentified programs", kind, null, glyph, "", "Programs that closed before Glass-Rea could tell which they were");
+                return new AppFace(Strings.T("appFace.unidentified", "Unidentified programs"), kind, null, glyph, "", Strings.T("appFace.unidentifiedAbout", "Programs that closed before Glass-Rea could tell which they were"));
             case AppKind.Tunnel:
-                return new AppFace(ProgramTitle(a), kind, Current(a.Path), glyph, "VPN tunnel",
-                    "VPN tunnel: the encrypted copy of the other apps' traffic, so it isn't added to the total");
+                return new AppFace(ProgramTitle(a), kind, Current(a.Path), glyph, Strings.T("appKind.tunnel.title", "VPN tunnel"),
+                    Strings.T("appFace.tunnelAbout", "VPN tunnel: the encrypted copy of the other apps' traffic, so it isn't added to the total"));
             default:
-                return new AppFace(ProgramTitle(a), kind, Current(a.Path), glyph, "", a.Path ?? "Its program file wasn't recorded");
+                return new AppFace(ProgramTitle(a), kind, Current(a.Path), glyph, "", a.Path ?? Strings.T("appFace.noFile", "Its program file wasn't recorded"));
         }
     }
 

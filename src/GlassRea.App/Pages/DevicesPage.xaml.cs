@@ -1,5 +1,6 @@
 using GlassRea.App.Controls;
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Look;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Xaml;
@@ -11,7 +12,13 @@ namespace GlassRea.App.Pages;
 /// <param name="Own">What it would be called without your name.</param>
 /// <param name="ForgetShown">This PC and the router are always there, so they can't be taken off the list.</param>
 public sealed record DeviceRow(string Name, string Note, string Glyph, string Os, Visibility OsShown, string Ip, string Mac, string First, string Last, double Fade,
-    string Custom, string Own, Visibility ForgetShown);
+    string Custom, string Own, Visibility ForgetShown)
+{
+    public string RenameTip => Strings.T("common.rename", "Rename");
+    public string RenameAuto => Strings.T("devices.renameAuto", "Rename this device");
+    public string ForgetTip => Strings.T("devices.forget", "Forget");
+    public string ForgetAuto => Strings.T("devices.forgetAuto", "Forget this device");
+}
 
 /// <summary>Everything seen on the Wi-Fi: the router, this PC, phones, TVs. A new one raises an alert.</summary>
 public sealed partial class DevicesPage : UserControl, IPage
@@ -21,6 +28,11 @@ public sealed partial class DevicesPage : UserControl, IPage
     public DevicesPage()
     {
         InitializeComponent();
+        PageHeading.Text = Strings.T("devices.title", "Devices on your network");
+        ScanText.Text = Strings.T("devices.scanNow", "Scan now");
+        PublicHintTitle.Text = Strings.T("devices.public.title", "Windows treats this network as public");
+        PublicHintBody.Text = Strings.T("devices.public.body", "On a public network Glass-Rea doesn't listen for devices announcing their names, so fewer of them are named. If this is your home or work network, set it to Private in Windows settings.");
+        OpenNetworkSettingsButton.Content = Strings.T("devices.public.open", "Open network settings");
         List.ItemsSource = _rows;
     }
 
@@ -33,10 +45,13 @@ public sealed partial class DevicesPage : UserControl, IPage
         var recent = status.LastDeviceScan - 600;
         var online = devices.Count(d => d.LastSeen >= recent);
         Summary.Text = status.LastDeviceScan == 0
-            ? "The first scan runs shortly after the service starts."
-            : $"{online} device{(online == 1 ? "" : "s")} online at the last scan, {Fmt.Ago(status.LastDeviceScan)}. Scans run every 5 minutes.";
+            ? Strings.T("devices.summaryInitial", "The first scan runs shortly after the service starts.")
+            : Strings.IsEnglish
+                ? $"{online} device{(online == 1 ? "" : "s")} online at the last scan, {Fmt.Ago(status.LastDeviceScan)}. Scans run every 5 minutes."
+                : Strings.F("devices.summary", "{0} devices online at the last scan, {1}. Scans run every 5 minutes.", online, Fmt.Ago(status.LastDeviceScan));
         PublicHint.Visibility = status.NetworkPublic ? Visibility.Visible : Visibility.Collapsed;
         if (!ScanRing.IsActive) ScanButton.IsEnabled = CanScan; // the service refuses a scan while discovery is off
+        var sep = Strings.IsChinese ? " · " : ", ";
         var rows = devices
             .OrderByDescending(d => d.IsGateway).ThenByDescending(d => d.IsThisPc).ThenByDescending(d => d.LastSeen >= recent)
             .ThenBy(DeviceLabel.For, StringComparer.CurrentCultureIgnoreCase)
@@ -44,13 +59,13 @@ public sealed partial class DevicesPage : UserControl, IPage
             {
                 var name = DeviceLabel.For(d);
                 var notes = new List<string>();
-                if (d.IsThisPc) notes.Add("This PC");
+                if (d.IsThisPc) notes.Add(Strings.T("devices.thisPc", "This PC"));
                 else if (DeviceLabel.What(d) is { } what && !what.Equals(name, StringComparison.CurrentCultureIgnoreCase)) notes.Add(what);
-                if (d.Randomized) notes.Add("Private address");
-                notes.Add(d.LastSeen < recent ? "Offline" : "Online");
+                if (d.Randomized) notes.Add(Strings.T("devices.privateAddress", "Private address"));
+                notes.Add(d.LastSeen < recent ? Strings.T("devices.offline", "Offline") : Strings.T("devices.online", "Online"));
                 var os = DeviceOs.Display(d.Os) ?? "";
-                return new DeviceRow(name, string.Join(", ", notes), Glyph(d), os, os.Length == 0 ? Visibility.Collapsed : Visibility.Visible,
-                    d.Ip, d.Mac, $"First seen {Fmt.Date(d.FirstSeen)}", $"Last seen {Fmt.Ago(d.LastSeen)}", d.LastSeen < recent ? 0.55 : 1,
+                return new DeviceRow(name, string.Join(sep, notes), Glyph(d), os, os.Length == 0 ? Visibility.Collapsed : Visibility.Visible,
+                    d.Ip, d.Mac, Strings.F("devices.firstSeen", "First seen {0}", Fmt.Date(d.FirstSeen)), Strings.F("devices.lastSeen", "Last seen {0}", Fmt.Ago(d.LastSeen)), d.LastSeen < recent ? 0.55 : 1,
                     d.CustomName ?? "", DeviceLabel.For(d with { CustomName = null }),
                     d.IsThisPc || d.IsGateway ? Visibility.Collapsed : Visibility.Visible);
             }).ToList();
@@ -83,7 +98,7 @@ public sealed partial class DevicesPage : UserControl, IPage
     private void OnRename(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: DeviceItem { Row: var row } } button) return;
-        RenameFlyout.Show(button, row.Custom, row.Own, "Use its own name", DeviceLabel.MaxNameLength,
+        RenameFlyout.Show(button, row.Custom, row.Own, Strings.T("devices.useOwnName", "Use its own name"), DeviceLabel.MaxNameLength,
             name => Service.Do("device.rename", settings: new() { ["mac"] = row.Mac, ["name"] = name }), Refresh);
     }
 
@@ -92,7 +107,7 @@ public sealed partial class DevicesPage : UserControl, IPage
     {
         if (sender is not Button { Tag: DeviceItem { Row: var row } } button) return;
         var error = new TextBlock { Style = (Style)Application.Current.Resources["Caption"], TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
-        var forget = new Button { Content = "Forget", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var forget = new Button { Content = Strings.T("devices.forget", "Forget"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         var flyout = new Flyout
         {
             Content = new StackPanel
@@ -100,12 +115,12 @@ public sealed partial class DevicesPage : UserControl, IPage
                 Spacing = 12, Width = 260,
                 Children =
                 {
-                    new TextBlock { Text = $"Forget {row.Name}?", Style = (Style)Application.Current.Resources["CardTitle"], TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = Strings.F("devices.forgetTitle", "Forget {0}?", row.Name), Style = (Style)Application.Current.Resources["CardTitle"], TextWrapping = TextWrapping.Wrap },
                     new TextBlock
                     {
                         Text = row.Custom.Length > 0
-                            ? "It comes back by itself the next time a scan finds it on your network, under its own name rather than the one you gave it."
-                            : "It comes back by itself the next time a scan finds it on your network.",
+                            ? Strings.T("devices.forgetBodyCustom", "It comes back by itself the next time a scan finds it on your network, under its own name rather than the one you gave it.")
+                            : Strings.T("devices.forgetBody", "It comes back by itself the next time a scan finds it on your network."),
                         Style = (Style)Application.Current.Resources["Caption"], TextWrapping = TextWrapping.Wrap,
                     },
                     error, forget,
@@ -123,7 +138,7 @@ public sealed partial class DevicesPage : UserControl, IPage
             }
             catch (Exception ex) when (Service.IsOffline(ex) || ex is ServiceException)
             {
-                error.Text = ex is ServiceException ? ex.Message : "The Glass-Rea service isn't answering. Try again in a moment.";
+                error.Text = ex is ServiceException ? ex.Message : Strings.T("common.serviceNotAnswering", "The Glass-Rea service isn't answering. Try again in a moment.");
                 error.Visibility = Visibility.Visible;
                 forget.IsEnabled = true;
             }
@@ -139,7 +154,7 @@ public sealed partial class DevicesPage : UserControl, IPage
         ScanButton.IsEnabled = false;
         ScanRing.IsActive = true;
         ScanRing.Visibility = Visibility.Visible;
-        ScanText.Text = "Scanning";
+        ScanText.Text = Strings.T("devices.scanning", "Scanning");
         try
         {
             var before = (await Service.Call<ServiceStatus>("status")).LastDeviceScan;
@@ -158,7 +173,7 @@ public sealed partial class DevicesPage : UserControl, IPage
             ScanButton.IsEnabled = CanScan;
             ScanRing.IsActive = false;
             ScanRing.Visibility = Visibility.Collapsed;
-            ScanText.Text = "Scan now";
+            ScanText.Text = Strings.T("devices.scanNow", "Scan now");
         }
     }
 }

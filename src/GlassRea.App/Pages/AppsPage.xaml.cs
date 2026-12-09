@@ -1,8 +1,10 @@
 using GlassRea.App.Controls;
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Look;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 
 namespace GlassRea.App.Pages;
@@ -17,6 +19,17 @@ public sealed partial class AppsPage : UserControl, IPage
     public AppsPage()
     {
         InitializeComponent();
+        PageHeading.Text = Strings.T("apps.title", "Every app that used the internet");
+        KindsLink.Content = Strings.T("apps.kindsLink", "Apps, Store apps, services: what's the difference?");
+        AutomationProperties.SetName(KindsLink, Strings.T("apps.kindsLinkAuto", "What apps, Store apps and services are"));
+        TotalLabel.Text = Strings.T("apps.total", "Total");
+        DownLabel.Text = Strings.T("apps.downloaded", "Downloaded");
+        UpLabel.Text = Strings.T("apps.uploaded", "Uploaded");
+        ColApp.Text = Strings.T("apps.col.app", "App");
+        ColDown.Text = Strings.T("apps.col.down", "Download");
+        ColUp.Text = Strings.T("apps.col.up", "Upload");
+        ColTotal.Text = Strings.T("apps.col.total", "Total");
+        Empty.Text = Strings.T("apps.empty", "No app has used the internet in this period.");
         List.ItemsSource = _rows;
         PickerHost.Content = _period;
         _period.Changed += () => _ = Refresh();
@@ -43,7 +56,9 @@ public sealed partial class AppsPage : UserControl, IPage
         var to = Math.Min(_period.To, DateTimeOffset.Now.ToUnixTimeSeconds() + 1);
         var network = Networks.Selected;
         var r = await Service.Call<UsageReport>("usage", _period.From, to, network: network);
-        PeriodText.Text = _period.Label + Networks.On;
+        PeriodText.Text = Networks.SelectedName is { } netName
+            ? (Strings.IsEnglish ? _period.Label + Networks.On : Strings.F("apps.periodWithNetwork", "{0} · {1}", _period.Label, netName))
+            : _period.Label;
         TotalText.Text = Fmt.Bytes(r.NetIn + r.NetOut);
         DownText.Text = Fmt.Bytes(r.NetIn);
         UpText.Text = Fmt.Bytes(r.NetOut);
@@ -53,7 +68,9 @@ public sealed partial class AppsPage : UserControl, IPage
         _rows.Sync(rows);
         if (key != _shown && _rows.Count > 0) List.ScrollIntoView(_rows[0]);
         _shown = key;
-        Empty.Text = network is null ? "No app has used the internet in this period." : "No app has used the internet on this network in this period.";
+        Empty.Text = network is null
+            ? Strings.T("apps.empty", "No app has used the internet in this period.")
+            : Strings.T("apps.emptyNetwork", "No app has used the internet on this network in this period.");
         Empty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 

@@ -3,6 +3,7 @@ using GlassRea.App.Controls;
 using GlassRea.App.Pages;
 using GlassRea.App.Support;
 using GlassRea.Core.Alerts;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using GlassRea.Core.Protocol;
 using GlassRea.Core.Rating;
@@ -28,17 +29,20 @@ public interface IPage
 
 public sealed partial class MainWindow : Window
 {
-    private sealed record Tab(string Key, string Glyph, string Label, Func<UserControl> Create);
+    private sealed record Tab(string Key, string Glyph, string LabelKey, string FallbackLabel, Func<UserControl> Create)
+    {
+        public string Label => Strings.T(LabelKey, FallbackLabel);
+    }
 
     private readonly Tab[] _tabs =
     [
-        new("overview", "", "Overview", () => new OverviewPage()),
-        new("apps", "", "Apps", () => new AppsPage()),
-        new("connections", "", "Connections", () => new ConnectionsPage()),
-        new("firewall", "", "Firewall", () => new FirewallPage()),
-        new("devices", "", "Devices", () => new DevicesPage()),
-        new("alerts", "", "Alerts", () => new AlertsPage()),
-        new("settings", "", "Settings", () => new SettingsPage()),
+        new("overview", "", "nav.overview", "Overview", () => new OverviewPage()),
+        new("apps", "", "nav.apps", "Apps", () => new AppsPage()),
+        new("connections", "", "nav.connections", "Connections", () => new ConnectionsPage()),
+        new("firewall", "", "nav.firewall", "Firewall", () => new FirewallPage()),
+        new("devices", "", "nav.devices", "Devices", () => new DevicesPage()),
+        new("alerts", "", "nav.alerts", "Alerts", () => new AlertsPage()),
+        new("settings", "", "nav.settings", "Settings", () => new SettingsPage()),
     ];
     private readonly Dictionary<string, UserControl> _pages = [];
     private readonly Dictionary<string, Button> _tabButtons = [];
@@ -97,8 +101,8 @@ public sealed partial class MainWindow : Window
         Appearance.Changed += OnAppearance;
         Appearance.Attach(Root, _backdrop, UpdateCaptionButtons);
 
-        if (Packaging.IsPackaged)
-            Offline.Message = "Nothing is being recorded right now. It starts with Windows; if it stays stopped, choose Repair for Glass-Rea in Windows' Settings > Apps > Installed apps > Advanced options.";
+        ApplyLocalization();
+        Strings.Changed += OnLanguageChanged;
         TwoCopies.Closed += (_, _) => _twoCopiesClosed = true;
         PermissionState.Changed += ShowPermissions;
 
@@ -163,8 +167,65 @@ public sealed partial class MainWindow : Window
     [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(nint hwnd, SubclassProc proc, nuint id, nuint data);
     [DllImport("comctl32.dll")] private static extern nint DefSubclassProc(nint hwnd, uint msg, nint wParam, nint lParam);
 
+    private void ApplyLocalization()
+    {
+        LiveCaption.Text = Strings.T("main.live.caption", "Live, last 2 minutes");
+        DownLabel.Text = Strings.T("main.live.download", "Download");
+        UpLabel.Text = Strings.T("main.live.upload", "Upload");
+        AutomationProperties.SetName(Loading, Strings.T("main.loading", "Loading the page"));
+        var themeTip = Strings.T("main.theme.tip", "Switch between light and dark");
+        ToolTipService.SetToolTip(ThemeButton, themeTip);
+        AutomationProperties.SetName(ThemeButton, themeTip);
+
+        TurnOnButton.Content = Strings.T("main.featureOff.turnOn", "Turn on");
+        Offline.Title = Strings.T("main.offline.title", "The Glass-Rea service isn't running");
+        Offline.Message = Packaging.IsPackaged
+            ? Strings.T("main.offline.store", "Nothing is being recorded right now. It starts with Windows; if it stays stopped, choose Repair for Glass-Rea in Windows' Settings > Apps > Installed apps > Advanced options.")
+            : Strings.T("main.offline.setup", "Nothing is being recorded right now. It starts with Windows; if it stays stopped, run the installer again.");
+        TwoCopies.Title = Strings.T("main.twoCopies.title", "Glass-Rea is installed twice");
+        TwoCopies.Message = Strings.T("main.twoCopies.body", "The copy from setup still records for now. Remove it and keep your history, and this copy takes over within a minute, blocks included. This window may close while it's removed; open Glass-Rea again afterwards.");
+        RemoveOtherButton.Content = Strings.T("main.twoCopies.remove", "Remove the other copy");
+
+        RateBar.Title = Strings.T("main.rate.title", "Enjoying Glass-Rea?");
+        RateBar.Message = Strings.T("main.rate.body", "A rating in the Microsoft Store helps other people find it. It takes a few seconds.");
+        RateNowButton.Content = Strings.T("main.rate.now", "Rate Glass-Rea");
+        RateLaterButton.Content = SurveyLaterButton.Content = Strings.T("main.ask.later", "Not now");
+        RateNeverButton.Content = SurveyNeverButton.Content = Strings.T("main.ask.never", "Don't ask again");
+
+        SurveyBar.Title = Strings.T("main.survey.title", "Help shape Glass-Rea");
+        SurveyBar.Message = Strings.T("main.survey.body", "A few quick questions: would you like it in another language, and is there anything you'd change?");
+        SurveyNowButton.Content = Strings.T("main.survey.now", "Answer");
+
+        PermScreenTitle.Text = Strings.T("main.permScreen.title", "What Glass-Rea may do");
+        PermScreenBody.Text = Strings.T("main.permScreen.body", "Glass-Rea's service runs with system rights, and uses them only for what's turned on here. You can change this any time in Settings > General.");
+        AllowAllButton.Content = Strings.T("main.permScreen.allowAll", "Allow all");
+        PermDoneButton.Content = Strings.T("main.permScreen.done", "Done");
+
+        foreach (var t in _tabs)
+        {
+            if (!_tabButtons.TryGetValue(t.Key, out var b)) continue;
+            ((TextBlock)((StackPanel)b.Content).Children[1]).Text = t.Label;
+            AutomationProperties.SetName(b, t.Label);
+        }
+        ShowPermissions();
+    }
+
+    private void OnLanguageChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        ApplyLocalization();
+        var active = _current;
+        _pages.Clear();
+        _lastRefresh = DateTime.MinValue;
+        if (!string.IsNullOrEmpty(active))
+        {
+            _current = "";
+            Navigate(active);
+        }
+    });
+
     public void Shutdown()
     {
+        Strings.Changed -= OnLanguageChanged;
         _closing = true;
         _timer.Stop();
         Close();
@@ -506,9 +567,9 @@ public sealed partial class MainWindow : Window
                 PermissionState.Use(status.Permissions);
                 ShowPermissions();
                 StatusText.Text = status.Capturing
-                    ? $"Recording since {Fmt.Date(status.TrackingSince)}"
-                    : PermissionState.IsOff(Feature.Usage) ? "Not recording: Usage per app is off"
-                    : $"Not recording: {status.CaptureError ?? "starting"}";
+                    ? Strings.F("main.status.recording", "Recording since {0}", Fmt.Date(status.TrackingSince))
+                    : PermissionState.IsOff(Feature.Usage) ? Strings.T("main.status.usageOff", "Not recording: Usage per app is off")
+                    : Strings.F("main.status.notRecording", "Not recording: {0}", status.CaptureError ?? Strings.T("main.status.starting", "starting"));
                 Periods.Use(await Service.Call<Dictionary<string, string>>("settings")); // the reset day shapes "this month"
                 Networks.Use(await Service.Call<List<NetworkInfo>>("networks")); // for the network switch
                 var started = System.Diagnostics.Stopwatch.GetTimestamp();

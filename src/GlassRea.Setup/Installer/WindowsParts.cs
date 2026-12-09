@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.ServiceProcess;
+using GlassRea.Core.Localization;
 using Microsoft.Win32;
 
 namespace GlassRea.Setup.Installer;
@@ -9,7 +10,7 @@ namespace GlassRea.Setup.Installer;
 /// lets signed binaries start as services, and dotnet.exe is Microsoft-signed).</summary>
 public static class ServiceSetup
 {
-    private const string About = "Records network use per app, live traffic, connections, Wi-Fi devices and firewall blocks for Glass-Rea.";
+    private static string About => Strings.T("setup.service.desc", "Records network use per app, live traffic, connections, Wi-Fi devices and firewall blocks for Glass-Rea.");
 
     public static bool Exists(string name = Paths.ServiceName) =>
         ServiceController.GetServices().Any(s => s.ServiceName.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -44,7 +45,7 @@ public static class ServiceSetup
         if (sc.Status is ServiceControllerStatus.Running) return;
         sc.Start();
         try { sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30)); }
-        catch (System.ServiceProcess.TimeoutException) { throw new SetupException("The recording service didn't start within 30 seconds. Windows' Event Viewer, under Application, has the reason."); }
+        catch (System.ServiceProcess.TimeoutException) { throw new SetupException(Strings.T("setup.err.serviceTimeout", "The recording service didn't start within 30 seconds. Windows' Event Viewer, under Application, has the reason.")); }
     }
 
     public static void Delete()
@@ -61,7 +62,7 @@ public static class ServiceSetup
     private static void Sc(params string[] args)
     {
         var (code, output) = Run("sc.exe", args);
-        if (code != 0) throw new SetupException($"Windows refused to {args[0]} the service: {output.Trim()}");
+        if (code != 0) throw new SetupException(Strings.F("setup.err.scRefused", "Windows refused to {0} the service: {1}", args[0], output.Trim()));
     }
 
     public static (int Code, string Output) Run(string exe, params string[] args)
@@ -161,7 +162,7 @@ public static class Integration
         var link = (IShellLinkW)new ShellLink();
         link.SetPath(Paths.AppExe);
         link.SetWorkingDirectory(Paths.AppDir);
-        link.SetDescription("See what every app does with your internet");
+        link.SetDescription(Strings.T("setup.shortcut.desc", "See what every app does with your internet"));
         link.SetIconLocation(Paths.AppExe, 0);
         ((IPersistFile)link).Save(Paths.StartMenuShortcut, true);
     }
@@ -214,7 +215,7 @@ public static class FirewallCleanup
 {
     public static int RemoveAll()
     {
-        var type = Type.GetTypeFromProgID("HNetCfg.FwPolicy2") ?? throw new SetupException("Windows Firewall isn't available.");
+        var type = Type.GetTypeFromProgID("HNetCfg.FwPolicy2") ?? throw new SetupException(Strings.T("setup.err.noFirewall", "Windows Firewall isn't available."));
         dynamic policy = Activator.CreateInstance(type)!;
         var names = new List<string>();
         foreach (dynamic rule in policy.Rules)

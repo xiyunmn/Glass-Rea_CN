@@ -1,5 +1,6 @@
 using GlassRea.App.Support;
 using GlassRea.Core.Alerts;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -14,6 +15,7 @@ namespace GlassRea.App.Controls;
 public sealed partial class PermissionsPanel : UserControl
 {
     private readonly Dictionary<Feature, ToggleSwitch> _switches = [];
+    private readonly Dictionary<Feature, (TextBlock Title, TextBlock Why)> _labels = [];
     private bool _showing, _touched;
 
     /// <summary>
@@ -41,8 +43,11 @@ public sealed partial class PermissionsPanel : UserControl
             _switches[f] = toggle;
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            text.Children.Add(new TextBlock { Text = PermissionText.Title(f) });
-            text.Children.Add(new TextBlock { Text = PermissionText.Why(f), Style = Resource("Caption"), TextWrapping = TextWrapping.Wrap });
+            var title = new TextBlock { Text = PermissionText.Title(f) };
+            var why = new TextBlock { Text = PermissionText.Why(f), Style = Resource("Caption"), TextWrapping = TextWrapping.Wrap };
+            text.Children.Add(title);
+            text.Children.Add(why);
+            _labels[f] = (title, why);
             var row = new Grid { ColumnSpacing = 12 };
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -52,8 +57,18 @@ public sealed partial class PermissionsPanel : UserControl
             rows.Children.Add(new Border { Style = Resource("Row"), Child = row });
         }
         Content = rows;
-        Loaded += (_, _) => { PermissionState.Changed += Show; Show(); };
-        Unloaded += (_, _) => PermissionState.Changed -= Show;
+        Loaded += (_, _) => { PermissionState.Changed += Show; Strings.Changed += ApplyLocalization; ApplyLocalization(); Show(); };
+        Unloaded += (_, _) => { PermissionState.Changed -= Show; Strings.Changed -= ApplyLocalization; };
+    }
+
+    private void ApplyLocalization()
+    {
+        foreach (var (f, (title, why)) in _labels)
+        {
+            title.Text = PermissionText.Title(f);
+            why.Text = PermissionText.Why(f);
+            AutomationProperties.SetName(_switches[f], title.Text);
+        }
     }
 
     private static Style Resource(string key) => (Style)Application.Current.Resources[key];

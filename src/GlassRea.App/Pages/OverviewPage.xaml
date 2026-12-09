@@ -48,7 +48,7 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <Grid>
                     <TextBlock x:Name="TopTitle" Text="Top apps" Style="{StaticResource CardTitle}" />
-                    <HyperlinkButton Content="See all" HorizontalAlignment="Right" Padding="6,2" Click="OnSeeAll" />
+                    <HyperlinkButton x:Name="SeeAllLink" Content="See all" HorizontalAlignment="Right" Padding="6,2" Click="OnSeeAll" />
                 </Grid>
                 <ItemsControl x:Name="TopApps" Grid.Row="1">
                     <ItemsControl.ItemTemplate>
@@ -77,7 +77,7 @@
         <!-- Right now -->
         <Border Grid.Row="1" Style="{StaticResource Card}">
             <StackPanel Spacing="8">
-                <TextBlock Text="Right now" Style="{StaticResource CardTitle}" />
+                <TextBlock x:Name="NowTitle" Text="Right now" Style="{StaticResource CardTitle}" />
                 <TextBlock x:Name="NowText" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                 <TextBlock x:Name="NowMore" Style="{StaticResource Caption}" />
             </StackPanel>
@@ -87,7 +87,7 @@
         <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Card}">
             <StackPanel Spacing="8">
                 <Grid>
-                    <TextBlock Text="This month" Style="{StaticResource CardTitle}" />
+                    <TextBlock x:Name="MonthTitle" Text="This month" Style="{StaticResource CardTitle}" />
                     <TextBlock x:Name="LimitText" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
                 </Grid>
                 <Grid>
@@ -102,7 +102,7 @@
         <!-- Latest alerts -->
         <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
             <StackPanel Spacing="8">
-                <TextBlock Text="Alerts" Style="{StaticResource CardTitle}" />
+                <TextBlock x:Name="AlertsTitle" Text="Alerts" Style="{StaticResource CardTitle}" />
                 <StackPanel x:Name="AlertList" Spacing="10" />
                 <TextBlock x:Name="NoAlerts" Text="Nothing new. You'll hear about new apps, new devices and limits here." Style="{StaticResource Caption}" Visibility="Collapsed" />
             </StackPanel>

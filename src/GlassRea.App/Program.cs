@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Pipes;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -21,6 +22,7 @@ public static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        Strings.CaptureSystemLanguage();
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;

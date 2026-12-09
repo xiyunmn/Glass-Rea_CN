@@ -1,4 +1,5 @@
 using System.Globalization;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using GlassRea.Core.Protocol;
 using GlassRea.Core.Storage;
@@ -8,7 +9,8 @@ using GlassRea.Service.Capture;
 using GlassRea.Service.History;
 using GlassRea.Service.Networks;
 
-// Numbers, dates and file names are always written in invariant form (Latin digits, Gregorian calendar).
+// Capture the OS UI language before switching culture to invariant form (Latin digits, Gregorian calendar).
+Strings.CaptureSystemLanguage();
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
@@ -72,7 +74,9 @@ static IHost Recording(HostApplicationBuilder builder)
         if (feature == Feature.Blocking && !on) host.Services.GetRequiredService<FirewallManager>().LiftAll();
     };
     // Asks Windows for the processor share chosen in Settings > General, before capture starts.
-    Priority.ApplyToSelf(host.Services.GetRequiredService<ServiceState>().Setting(SettingKeys.Priority));
+    var serviceState = host.Services.GetRequiredService<ServiceState>();
+    Strings.Use(serviceState.Setting(SettingKeys.Language));
+    Priority.ApplyToSelf(serviceState.Setting(SettingKeys.Priority));
     var firewall = host.Services.GetRequiredService<FirewallManager>();
     // Turned off while the service was stopped, or it stopped part way through: nothing it made stays behind.
     if (!permissions.Allowed(Feature.Blocking)) firewall.LiftAll();

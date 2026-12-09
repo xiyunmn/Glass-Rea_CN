@@ -76,6 +76,7 @@ public static class SettingKeys
     public const string Priority = "priority";
     public const string MonthStartDay = "month_start_day";
     public const string WeekStart = "week_start";
+    public const string Language = "language";
     public const string FirstEtwHour = "first_etw_hour";
     public const string SrumState = "srum_state";
     public const string SrumTunnelSplit = "srum_tunnel_split";

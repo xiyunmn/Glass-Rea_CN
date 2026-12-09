@@ -30,7 +30,7 @@
                 <c:LiveGraph x:Name="Pulse" Margin="0,14,0,0" />
                 <StackPanel Orientation="Horizontal" Spacing="7" Margin="16,12,0,0" VerticalAlignment="Top" HorizontalAlignment="Left">
                     <Ellipse Width="6" Height="6" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
-                    <TextBlock Text="Live, last 2 minutes" Style="{StaticResource Caption}" />
+                    <TextBlock x:Name="LiveCaption" Text="Live, last 2 minutes" Style="{StaticResource Caption}" />
                 </StackPanel>
                 <c:Glass x:Name="RatesGlass" Refracts="False" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0" CornerRadius="16" Padding="16,8"
                          SmoothWidth="True" HorizontalContentAlignment="Center">
@@ -40,14 +40,14 @@
                             <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                             <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="DownRate" Grid.Column="1" Text="0 B/s" FontFamily="Segoe UI Variable Display" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="Download" Style="{StaticResource Caption}" />
+                            <TextBlock x:Name="DownLabel" Grid.Row="1" Grid.ColumnSpan="2" Text="Download" Style="{StaticResource Caption}" />
                         </Grid>
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <Grid.RowDefinitions><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
                             <Ellipse Width="8" Height="8" Fill="{StaticResource UpBrush}" VerticalAlignment="Center" />
                             <TextBlock x:Name="UpRate" Grid.Column="1" Text="0 B/s" FontFamily="Segoe UI Variable Display" FontSize="18" FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="Upload" Style="{StaticResource Caption}" />
+                            <TextBlock x:Name="UpLabel" Grid.Row="1" Grid.ColumnSpan="2" Text="Upload" Style="{StaticResource Caption}" />
                         </Grid>
                     </StackPanel>
                 </c:Glass>
@@ -71,7 +71,7 @@
                     <!-- The page's feature is off in Settings > General > Permissions (Support/PermissionState.cs). -->
                     <InfoBar x:Name="FeatureOff" IsOpen="False" IsClosable="False" Severity="Informational">
                         <InfoBar.ActionButton>
-                            <Button Content="Turn on" Click="OnTurnOn" />
+                            <Button x:Name="TurnOnButton" Content="Turn on" Click="OnTurnOn" />
                         </InfoBar.ActionButton>
                     </InfoBar>
                     <InfoBar x:Name="Offline" IsOpen="False" IsClosable="False" Severity="Warning"
@@ -81,7 +81,7 @@
                     <InfoBar x:Name="TwoCopies" IsOpen="False" IsClosable="True" Severity="Informational" Title="Glass-Rea is installed twice"
                              Message="The copy from setup still records for now. Remove it and keep your history, and this copy takes over within a minute, blocks included. This window may close while it's removed; open Glass-Rea again afterwards.">
                         <InfoBar.ActionButton>
-                            <Button Content="Remove the other copy" Click="OnRemoveOtherCopy" />
+                            <Button x:Name="RemoveOtherButton" Content="Remove the other copy" Click="OnRemoveOtherCopy" />
                         </InfoBar.ActionButton>
                     </InfoBar>
                     <!-- The Store copy asks for a rating (Core/Rating/RatingAsk.cs). Opened only as the person moves to
@@ -92,9 +92,9 @@
                             <FontIconSource Glyph="&#xE734;" />
                         </InfoBar.IconSource>
                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,14">
-                            <Button Content="Rate Glass-Rea" Style="{StaticResource AccentButtonStyle}" Click="OnRateNow" />
-                            <Button Content="Not now" Click="OnRateLater" />
-                            <Button Content="Don't ask again" Click="OnRateNever" />
+                            <Button x:Name="RateNowButton" Content="Rate Glass-Rea" Style="{StaticResource AccentButtonStyle}" Click="OnRateNow" />
+                            <Button x:Name="RateLaterButton" Content="Not now" Click="OnRateLater" />
+                            <Button x:Name="RateNeverButton" Content="Don't ask again" Click="OnRateNever" />
                         </StackPanel>
                     </InfoBar>
                     <!-- Both copies: the survey (Controls/SurveyDialog.cs), asked as Core/Survey/Asks.cs says. -->
@@ -104,9 +104,9 @@
                             <FontIconSource Glyph="&#xE939;" />
                         </InfoBar.IconSource>
                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,14">
-                            <Button Content="Answer" Style="{StaticResource AccentButtonStyle}" Click="OnSurveyNow" />
-                            <Button Content="Not now" Click="OnSurveyLater" />
-                            <Button Content="Don't ask again" Click="OnSurveyNever" />
+                            <Button x:Name="SurveyNowButton" Content="Answer" Style="{StaticResource AccentButtonStyle}" Click="OnSurveyNow" />
+                            <Button x:Name="SurveyLaterButton" Content="Not now" Click="OnSurveyLater" />
+                            <Button x:Name="SurveyNeverButton" Content="Don't ask again" Click="OnSurveyNever" />
                         </StackPanel>
                     </InfoBar>
                 </StackPanel>
@@ -144,13 +144,13 @@
             <Border Style="{StaticResource Card}" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" MaxWidth="600"
                     HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" Padding="28,24">
                 <StackPanel Spacing="14">
-                    <TextBlock Text="What Glass-Rea may do" Style="{StaticResource PageTitle}" />
-                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                    <TextBlock x:Name="PermScreenTitle" Text="What Glass-Rea may do" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="PermScreenBody" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                Text="Glass-Rea's service runs with system rights, and uses them only for what's turned on here. You can change this any time in Settings > General." />
                     <c:PermissionsPanel x:Name="ScreenChoices" Deferred="True" />
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button Content="Allow all" Click="OnAllowAll" />
-                        <Button Content="Done" Style="{StaticResource AccentButtonStyle}" Click="OnPermissionsDone" />
+                        <Button x:Name="AllowAllButton" Content="Allow all" Click="OnAllowAll" />
+                        <Button x:Name="PermDoneButton" Content="Done" Style="{StaticResource AccentButtonStyle}" Click="OnPermissionsDone" />
                     </StackPanel>
                 </StackPanel>
             </Border>

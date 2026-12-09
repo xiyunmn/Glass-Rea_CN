@@ -1,4 +1,5 @@
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Look;
 using GlassRea.Core.Protocol;
 using GlassRea.Core.Usage;
@@ -10,6 +11,8 @@ namespace GlassRea.App.Pages;
 public sealed record FirewallRow(long Id, string Name, string? Icon, string Glyph, string Tag, string Sub, string Total, bool Allowed, bool CanBlock)
 {
     public Visibility TagShown => Tag.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string OnlineLabel => Strings.T("firewall.online", "Online");
+    public string BlockedLabel => Strings.T("firewall.blocked", "Blocked");
 }
 
 /// <summary>Every app ever seen, each with one switch: online or blocked.</summary>
@@ -22,6 +25,9 @@ public sealed partial class FirewallPage : UserControl, IPage
     public FirewallPage()
     {
         InitializeComponent();
+        PageHeading.Text = Strings.T("firewall.title", "Block an app's internet");
+        Summary.Text = Strings.T("firewall.summaryDefault", "Turn an app off to block it in Windows Firewall. It keeps working offline; turn it back on any time.");
+        Search.PlaceholderText = Strings.T("firewall.search", "Find an app");
         Apps.ItemsSource = _rows;
     }
 
@@ -40,14 +46,17 @@ public sealed partial class FirewallPage : UserControl, IPage
                 var face = AppFaces.For(a);
                 var canBlock = a.Path is not null && a.Service?.Contains(',') != true;
                 var sub = canBlock ? face.About
-                    : a.Path is null ? "No program file of its own, so it can't be blocked separately"
-                    : "Shares its Windows process with other services, so it can't be blocked on its own";
+                    : a.Path is null ? Strings.T("firewall.noFile", "No program file of its own, so it can't be blocked separately")
+                    : Strings.T("firewall.sharedSvchost", "Shares its Windows process with other services, so it can't be blocked on its own");
                 return new FirewallRow(a.AppId, face.Name, face.Icon, face.Glyph, face.Tag, sub,
                     Fmt.Bytes(a.NetIn + a.NetOut), !a.Blocked, canBlock);
             }).ToList();
         var blocked = _all.Count(r => !r.Allowed);
-        Summary.Text = (blocked == 0 ? "Nothing is blocked. " : $"{blocked} app{(blocked == 1 ? " is" : "s are")} blocked. ")
-            + "Turn an app off to block it in Windows Firewall; turn it back on any time.";
+        Summary.Text = blocked == 0
+            ? Strings.T("firewall.summaryNone", "Nothing is blocked. Turn an app off to block it in Windows Firewall; turn it back on any time.")
+            : Strings.IsEnglish
+                ? $"{blocked} app{(blocked == 1 ? " is" : "s are")} blocked. Turn an app off to block it in Windows Firewall; turn it back on any time."
+                : Strings.F("firewall.summaryCount", "{0} apps are blocked. Turn an app off to block it in Windows Firewall; turn it back on any time.", blocked);
         ApplyFilter();
     }
 
@@ -80,7 +89,9 @@ public sealed partial class FirewallPage : UserControl, IPage
             _busy = true;
             box.IsOn = !box.IsOn;
             _busy = false;
-            ErrorBar.Title = block ? $"Couldn't block {row.Name}" : $"Couldn't unblock {row.Name}";
+            ErrorBar.Title = block
+                ? Strings.F("firewall.blockFailed", "Couldn't block {0}", row.Name)
+                : Strings.F("firewall.unblockFailed", "Couldn't unblock {0}", row.Name);
             ErrorBar.Message = ex.Message;
             ErrorBar.IsOpen = true;
         }

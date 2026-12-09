@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using GlassRea.Core.Alerts;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using GlassRea.Core.Protocol;
 using GlassRea.Core.Storage;
@@ -100,11 +101,11 @@ public sealed class FirewallManager(Database db, Permissions permissions, ILogge
     {
         // Unblocking always works: it only takes a block away, a leftover one included.
         if (block && !permissions.Allowed(Feature.Blocking)) throw new InvalidOperationException(PermissionText.OffBody(Feature.Blocking));
-        var app = db.GetApp(appId) ?? throw new InvalidOperationException("Unknown app.");
+        var app = db.GetApp(appId) ?? throw new InvalidOperationException(Strings.T("service.err.unknownApp", "Unknown app."));
         var key = db.AllApps().First(a => a.Id == appId).Key;
-        if (app.Path is null) throw new InvalidOperationException($"{app.Name} has no program file, so Windows Firewall cannot target it.");
+        if (app.Path is null) throw new InvalidOperationException(Strings.F("service.err.noProgramFile", "{0} has no program file, so Windows Firewall cannot target it.", app.Name));
         if (app.Service is { } s && s.Contains(','))
-            throw new InvalidOperationException("This svchost process hosts several services; blocking it would cut them all off.");
+            throw new InvalidOperationException(Strings.T("service.err.sharedSvchost", "This svchost process hosts several services; blocking it would cut them all off."));
 
         lock (_gate)
         {

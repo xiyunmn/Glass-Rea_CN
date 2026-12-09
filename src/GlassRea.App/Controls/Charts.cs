@@ -1,5 +1,6 @@
 using System.Numerics;
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
 using Microsoft.Graphics.Canvas.Geometry;
@@ -49,7 +50,7 @@ public sealed class BarChart : Grid
             var p = e.GetCurrentPoint(_canvas).Position;
             var i = Math.Clamp((int)(p.X / (_canvas.ActualWidth / _bars.Count)), 0, _bars.Count - 1);
             var b = _bars[i];
-            _tip.Set(b.Title, $"Download {Fmt.Bytes(b.Down)}", $"Upload {Fmt.Bytes(b.Up)}");
+            _tip.Set(b.Title, Strings.F("overview.down", "Download {0}", Fmt.Bytes(b.Down)), Strings.F("overview.up", "Upload {0}", Fmt.Bytes(b.Up)));
             // Centred above the pointer; below it when there's no room above.
             var size = _tip.Size;
             var x = Math.Clamp(p.X - size.Width / 2, 0, Math.Max(0, ActualWidth - size.Width));

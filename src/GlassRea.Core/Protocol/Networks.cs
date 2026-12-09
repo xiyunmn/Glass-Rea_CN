@@ -1,3 +1,5 @@
+using GlassRea.Core.Localization;
+
 namespace GlassRea.Core.Protocol;
 
 /// <summary>What carries a network, as Windows reports it. Stored and sent as these strings.</summary>
@@ -9,9 +11,9 @@ public static class NetworkKinds
 
     public static string? Display(string? kind) => kind switch
     {
-        WiFi => "Wi-Fi",
-        Wired => "Wired",
-        Mobile => "Mobile broadband",
+        WiFi => Strings.T("networkKind.wifi", "Wi-Fi"),
+        Wired => Strings.T("networkKind.wired", "Wired"),
+        Mobile => Strings.T("networkKind.mobile", "Mobile broadband"),
         _ => null,
     };
 }
@@ -26,9 +28,9 @@ public static class NetworkLabel
     /// <summary>What to call a network: the name you gave it, or else the one Windows gives it.</summary>
     public static string For(NetworkInfo n)
     {
-        if (n.Id == Unknown) return "Unknown network";
+        if (n.Id == Unknown) return Strings.T("networkLabel.unknown", "Unknown network");
         if (!string.IsNullOrWhiteSpace(n.CustomName)) return n.CustomName.Trim();
-        return string.IsNullOrWhiteSpace(n.Name) ? "Unnamed network" : n.Name.Trim();
+        return string.IsNullOrWhiteSpace(n.Name) ? Strings.T("networkLabel.unnamed", "Unnamed network") : n.Name.Trim();
     }
 
     /// <summary>A name typed in Settings, checked as a device's is (<see cref="DeviceLabel.TryCleanName"/>). Blank means Windows' name.</summary>

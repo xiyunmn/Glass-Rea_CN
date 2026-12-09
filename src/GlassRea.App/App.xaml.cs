@@ -1,5 +1,6 @@
 using System.IO.Pipes;
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Dispatching;
@@ -43,13 +44,16 @@ public partial class App : Application
         Appearance.Load();
         Appearance.Prime();
         Preferences.Load();
+        Strings.Use(Preferences.State.Language);
+        Strings.Changed += () => _ = SyncLanguageToService();
         _tray = new Tray(IconPath, () => _ui.TryEnqueue(() => ShowWindow()), () => _ui.TryEnqueue(() => ShowWindow("alerts")), () => _ui.TryEnqueue(Exit));
         _ = ListenForShowRequests(_stop.Token);
         _ = WatchAlerts(_stop.Token);
         _ = ApplySavedPriority(_stop.Token);
         // The Store updates its copy itself.
-        if (!Packaging.IsPackaged) _ = Updater.Watch(release => _ui.TryEnqueue(() => Notify($"Glass-Rea {release.Version.ToString(3)} is available",
-            "Click to see what's new and install it from Settings > About.", onClick: () => _ui.TryEnqueue(() =>
+        if (!Packaging.IsPackaged) _ = Updater.Watch(release => _ui.TryEnqueue(() => Notify(
+            Strings.F("notify.update.title", "Glass-Rea {0} is available", release.Version.ToString(3)),
+            Strings.T("notify.update.body", "Click to see what's new and install it from Settings > About."), onClick: () => _ui.TryEnqueue(() =>
             {
                 Pages.SettingsPage.Open(Pages.SettingsPage.About);
                 ShowWindow("settings");
@@ -148,11 +152,19 @@ public partial class App : Application
             {
                 var settings = await Service.Call<Dictionary<string, string>>("settings");
                 Priority.ApplyToSelf(settings.GetValueOrDefault(SettingKeys.Priority));
+                if (!string.Equals(settings.GetValueOrDefault(SettingKeys.Language), Strings.Current, StringComparison.OrdinalIgnoreCase))
+                    await SyncLanguageToService();
                 return;
             }
             catch { /* the service isn't running yet */ }
             try { await Task.Delay(TimeSpan.FromSeconds(8), ct); } catch (OperationCanceledException) { }
         }
+    }
+
+    private static async Task SyncLanguageToService()
+    {
+        try { await Service.Do("settings.set", settings: new() { [SettingKeys.Language] = Strings.Current }); }
+        catch { /* older or offline service; synced on next start */ }
     }
 
     /// <summary>A second launch connects here and asks for the window.</summary>

@@ -13,8 +13,8 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="PeriodText" Style="{StaticResource Caption}" />
-                    <TextBlock Text="Every app that used the internet" Style="{StaticResource PageTitle}" />
-                    <HyperlinkButton Content="Apps, Store apps, services: what's the difference?" AutomationProperties.Name="What apps, Store apps and services are" Padding="0,2" Margin="0,2,0,0" FontSize="12" Click="OnKinds">
+                    <TextBlock x:Name="PageHeading" Text="Every app that used the internet" Style="{StaticResource PageTitle}" />
+                    <HyperlinkButton x:Name="KindsLink" Content="Apps, Store apps, services: what's the difference?" AutomationProperties.Name="What apps, Store apps and services are" Padding="0,2" Margin="0,2,0,0" FontSize="12" Click="OnKinds">
                         <FlyoutBase.AttachedFlyout>
                             <Flyout Placement="BottomEdgeAlignedLeft">
                                 <StackPanel x:Name="KindsPanel" Spacing="14" MaxWidth="400" Padding="2,4" />
@@ -22,9 +22,9 @@
                         </FlyoutBase.AttachedFlyout>
                     </HyperlinkButton>
                 </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Total" Style="{StaticResource Caption}" /><TextBlock x:Name="TotalText" Style="{StaticResource BigNumber}" FontSize="22" /></StackPanel>
-                <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="Downloaded" Style="{StaticResource Caption}" /><TextBlock x:Name="DownText" Style="{StaticResource BigNumber}" FontSize="22" Foreground="{StaticResource AccentBrush}" /></StackPanel>
-                <StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock Text="Uploaded" Style="{StaticResource Caption}" /><TextBlock x:Name="UpText" Style="{StaticResource BigNumber}" FontSize="22" Foreground="{StaticResource UpBrush}" /></StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="TotalLabel" Text="Total" Style="{StaticResource Caption}" /><TextBlock x:Name="TotalText" Style="{StaticResource BigNumber}" FontSize="22" /></StackPanel>
+                <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock x:Name="DownLabel" Text="Downloaded" Style="{StaticResource Caption}" /><TextBlock x:Name="DownText" Style="{StaticResource BigNumber}" FontSize="22" Foreground="{StaticResource AccentBrush}" /></StackPanel>
+                <StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock x:Name="UpLabel" Text="Uploaded" Style="{StaticResource Caption}" /><TextBlock x:Name="UpText" Style="{StaticResource BigNumber}" FontSize="22" Foreground="{StaticResource UpBrush}" /></StackPanel>
                 <ContentPresenter x:Name="PickerHost" Grid.Column="4" VerticalAlignment="Center" />
             </Grid>
         </Border>
@@ -34,15 +34,15 @@
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <Grid Padding="14,4,30,8" ColumnSpacing="12">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="1" Text="App" Style="{StaticResource Caption}" />
-                    <TextBlock Grid.Column="2" Text="Download" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
-                    <TextBlock Grid.Column="3" Text="Upload" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
-                    <TextBlock Grid.Column="4" Text="Total" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                    <TextBlock x:Name="ColApp" Grid.Column="1" Text="App" Style="{StaticResource Caption}" />
+                    <TextBlock x:Name="ColDown" Grid.Column="2" Text="Download" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                    <TextBlock x:Name="ColUp" Grid.Column="3" Text="Upload" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                    <TextBlock x:Name="ColTotal" Grid.Column="4" Text="Total" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
                 </Grid>
                 <ListView x:Name="List" Grid.Row="1" SelectionMode="None" IsItemClickEnabled="True" ItemClick="OnOpen" Padding="0,0,0,84">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="p:AppItem">
-                            <Grid Padding="2,9" ColumnSpacing="12" Opacity="{x:Bind Row.Dim, Mode=OneWay}" ToolTipService.ToolTip="Open its connections">
+                            <Grid Padding="2,9" ColumnSpacing="12" Opacity="{x:Bind Row.Dim, Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Row.OpenTip, Mode=OneWay}">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /><ColumnDefinition Width="110" /></Grid.ColumnDefinitions>
                                 <c:AppIconView Icon="{x:Bind Row.Icon, Mode=OneWay}" Glyph="{x:Bind Row.Glyph, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">

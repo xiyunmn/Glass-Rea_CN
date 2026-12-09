@@ -4,6 +4,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using GlassRea.Core.Alerts;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Protocol;
 using GlassRea.Core.Storage;
 using GlassRea.Core.Usage;
@@ -18,7 +19,7 @@ public sealed class PipeServer(Database db, UsageAccumulator usage, ProcessResol
     private static readonly HashSet<string> EditableSettings =
         [SettingKeys.DailyLimit, SettingKeys.MonthlyLimit, SettingKeys.AlertNewApp, SettingKeys.AlertNewDevice, SettingKeys.AlertDevicePresence,
          SettingKeys.TunnelProcesses, SettingKeys.Priority,
-         SettingKeys.MonthStartDay, SettingKeys.WeekStart];
+         SettingKeys.MonthStartDay, SettingKeys.WeekStart, SettingKeys.Language];
 
     /// <summary>Longer than this and a request is logged as slow: the app waits on every one.</summary>
     private static readonly TimeSpan SlowRequest = TimeSpan.FromSeconds(1);
@@ -173,20 +174,20 @@ public sealed class PipeServer(Database db, UsageAccumulator usage, ProcessResol
             case "device.rename":
                 var mac = r.Settings?.GetValueOrDefault("mac") ?? throw new InvalidOperationException("Which device?");
                 if (!DeviceLabel.TryCleanName(r.Settings.GetValueOrDefault("name"), out var name))
-                    throw new InvalidOperationException($"A device name can be up to {DeviceLabel.MaxNameLength} characters, with no line breaks.");
-                if (!db.RenameDevice(mac, name)) throw new InvalidOperationException("That device isn't in the list any more.");
+                    throw new InvalidOperationException(Strings.F("service.err.deviceNameLength", "A device name can be up to {0} characters, with no line breaks.", DeviceLabel.MaxNameLength));
+                if (!db.RenameDevice(mac, name)) throw new InvalidOperationException(Strings.T("service.err.deviceGone", "That device isn't in the list any more."));
                 return null;
             case "device.forget":
                 var gone = r.Settings?.GetValueOrDefault("mac") ?? throw new InvalidOperationException("Which device?");
-                if (!db.ForgetDevice(gone, DateTimeOffset.UtcNow.ToUnixTimeSeconds())) throw new InvalidOperationException("That device isn't in the list any more.");
+                if (!db.ForgetDevice(gone, DateTimeOffset.UtcNow.ToUnixTimeSeconds())) throw new InvalidOperationException(Strings.T("service.err.deviceGone", "That device isn't in the list any more."));
                 return null;
             case "networks":
                 return db.Networks(usage.Network);
             case "network.rename":
                 if (r.Network is not > 0) throw new InvalidOperationException("Which network?");
                 if (!NetworkLabel.TryCleanName(r.Settings?.GetValueOrDefault("name"), out var networkName))
-                    throw new InvalidOperationException($"A network name can be up to {NetworkLabel.MaxNameLength} characters, with no line breaks.");
-                if (!db.RenameNetwork(r.Network.Value, networkName)) throw new InvalidOperationException("That network isn't in the list any more.");
+                    throw new InvalidOperationException(Strings.F("service.err.networkNameLength", "A network name can be up to {0} characters, with no line breaks.", NetworkLabel.MaxNameLength));
+                if (!db.RenameNetwork(r.Network.Value, networkName)) throw new InvalidOperationException(Strings.T("service.err.networkGone", "That network isn't in the list any more."));
                 return null;
             case "scan":
                 if (!permissions.Allowed(Feature.Devices)) throw new InvalidOperationException(PermissionText.OffBody(Feature.Devices));
@@ -212,16 +213,19 @@ public sealed class PipeServer(Database db, UsageAccumulator usage, ProcessResol
                 {
                     if (!EditableSettings.Contains(k)) throw new InvalidOperationException($"Unknown setting: {k}");
                     if (k is SettingKeys.DailyLimit or SettingKeys.MonthlyLimit && (!long.TryParse(v, out var n) || n < 0))
-                        throw new InvalidOperationException("Limits must be a whole number of bytes.");
+                        throw new InvalidOperationException(Strings.T("service.err.limits", "Limits must be a whole number of bytes."));
                     if (k == SettingKeys.Priority && !Priority.IsValid(v))
-                        throw new InvalidOperationException("Priority must be normal, above_normal or high.");
+                        throw new InvalidOperationException(Strings.T("service.err.priority", "Priority must be normal, above_normal or high."));
                     if (k == SettingKeys.MonthStartDay && !Cycle.IsValidMonthDay(v))
-                        throw new InvalidOperationException("The monthly reset day must be a whole number from 1 to 31.");
+                        throw new InvalidOperationException(Strings.T("service.err.monthDay", "The monthly reset day must be a whole number from 1 to 31."));
                     if (k == SettingKeys.WeekStart && !Cycle.IsValidWeekStart(v))
-                        throw new InvalidOperationException("The week must start on saturday, sunday or monday.");
+                        throw new InvalidOperationException(Strings.T("service.err.weekStart", "The week must start on saturday, sunday or monday."));
+                    if (k == SettingKeys.Language && !IsValidLanguageTag(v))
+                        throw new InvalidOperationException("Invalid language code.");
                     db.SetSetting(k, v);
                 }
                 if (r.Settings?.ContainsKey(SettingKeys.TunnelProcesses) == true) ApplyTunnelSetting();
+                if (r.Settings?.ContainsKey(SettingKeys.Language) == true) Strings.Use(state.Setting(SettingKeys.Language));
                 if (r.Settings?.ContainsKey(SettingKeys.Priority) == true && !Priority.ApplyToSelf(state.Setting(SettingKeys.Priority)))
                     log.LogWarning("Windows refused the service priority change");
                 return null;
@@ -229,6 +233,9 @@ public sealed class PipeServer(Database db, UsageAccumulator usage, ProcessResol
                 throw new InvalidOperationException($"Unknown request: {r.Op}");
         }
     }
+
+    private static bool IsValidLanguageTag(string? value) =>
+        string.IsNullOrEmpty(value) || value.Length <= 20 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     private void ApplyTunnelSetting()
     {

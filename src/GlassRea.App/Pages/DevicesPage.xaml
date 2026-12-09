@@ -11,7 +11,7 @@
             <Grid ColumnSpacing="20">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="Devices on your network" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="PageHeading" Text="Devices on your network" Style="{StaticResource PageTitle}" />
                     <TextBlock x:Name="Summary" Style="{StaticResource Caption}" />
                 </StackPanel>
                 <Button x:Name="ScanButton" Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="OnScan" VerticalAlignment="Center">
@@ -28,11 +28,11 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <FontIcon Glyph="&#xE946;" FontSize="16" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="Windows treats this network as public" Style="{StaticResource CardTitle}" />
-                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                    <TextBlock x:Name="PublicHintTitle" Text="Windows treats this network as public" Style="{StaticResource CardTitle}" />
+                    <TextBlock x:Name="PublicHintBody" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                Text="On a public network Glass-Rea doesn't listen for devices announcing their names, so fewer of them are named. If this is your home or work network, set it to Private in Windows settings." />
                 </StackPanel>
-                <Button Grid.Column="2" Content="Open network settings" Click="OnOpenNetworkSettings" VerticalAlignment="Center" />
+                <Button x:Name="OpenNetworkSettingsButton" Grid.Column="2" Content="Open network settings" Click="OnOpenNetworkSettings" VerticalAlignment="Center" />
             </Grid>
         </Border>
 
@@ -60,12 +60,12 @@
                                         <TextBlock Text="{x:Bind Row.Os, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     </Border>
                                     <Button Tag="{x:Bind}" Click="OnRename" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0"
-                                            ToolTipService.ToolTip="Rename" AutomationProperties.Name="Rename this device">
+                                            ToolTipService.ToolTip="{x:Bind Row.RenameTip, Mode=OneWay}" AutomationProperties.Name="{x:Bind Row.RenameAuto, Mode=OneWay}">
                                         <FontIcon Glyph="&#xE70F;" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     </Button>
                                     <Button Tag="{x:Bind}" Click="OnForget" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0"
                                             Visibility="{x:Bind Row.ForgetShown, Mode=OneWay}"
-                                            ToolTipService.ToolTip="Forget" AutomationProperties.Name="Forget this device">
+                                            ToolTipService.ToolTip="{x:Bind Row.ForgetTip, Mode=OneWay}" AutomationProperties.Name="{x:Bind Row.ForgetAuto, Mode=OneWay}">
                                         <FontIcon Glyph="&#xE74D;" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     </Button>
                                 </StackPanel>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using GlassRea.Core.Localization;
 
 namespace GlassRea.Core.Usage;
 
@@ -48,6 +49,12 @@ public static class Cycle
         return (start, start.AddDays(7));
     }
 
-    /// <summary>"1st", "2nd", "23rd", "31st".</summary>
-    public static string Ordinal(int day) => day + (day % 100 is 11 or 12 or 13 ? "th" : (day % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" });
+    /// <summary>"1st", "2nd", "23rd", "31st" (or localized, e.g. "1 日").</summary>
+    public static string Ordinal(int day) => Strings.IsEnglish
+        ? day + (day % 100 is 11 or 12 or 13 ? "th" : (day % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" })
+        : Strings.F("date.ordinal", "{0}", day);
+
+    /// <summary>Localized display name for a week start day ("Saturday", "周六").</summary>
+    public static string WeekdayDisplay(DayOfWeek d) =>
+        Strings.T($"date.weekday.short.{(int)d}", d.ToString());
 }

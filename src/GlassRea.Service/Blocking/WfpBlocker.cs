@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using GlassRea.Core.Localization;
 
 namespace GlassRea.Service.Blocking;
 
@@ -141,7 +142,7 @@ internal sealed unsafe partial class WfpBlocker : IDisposable
 
     private static void Check(uint result, string what)
     {
-        if (result != 0) throw new InvalidOperationException($"Couldn't {what} (error 0x{result:X8}).");
+        if (result != 0) throw new InvalidOperationException(Strings.F("service.err.wfp", "Couldn't {0} (error 0x{1}).", what, result.ToString("X8")));
     }
 
     // ---------- fwpuclnt.dll, x64 layouts (WfpTests checks them against the Windows SDK's) ----------

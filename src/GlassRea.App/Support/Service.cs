@@ -1,4 +1,5 @@
 using System.Globalization;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Protocol;
 
 namespace GlassRea.App.Support;
@@ -58,16 +59,28 @@ public static class Fmt
 
     public static string Rate(long bytesPerSec) => bytesPerSec <= 0 ? "0 B/s" : Bytes(bytesPerSec) + "/s";
 
-    public static string Date(long unix) => DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime().ToString("d MMM yyyy", Inv);
+    public static string Date(long unix)
+    {
+        var d = DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime();
+        return Strings.IsEnglish ? d.ToString("d MMM yyyy", Inv) : Strings.F("date.date", "{0}-{1}-{2}", d.Year, d.Month, d.Day);
+    }
 
-    public static string DateTime(long unix) => DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime().ToString("d MMM yyyy, HH:mm", Inv);
+    public static string DateTime(long unix)
+    {
+        var d = DateTimeOffset.FromUnixTimeSeconds(unix).ToLocalTime();
+        return Strings.IsEnglish ? d.ToString("d MMM yyyy, HH:mm", Inv)
+            : Strings.F("date.dateTime", "{0}-{1}-{2} {3}", d.Year, d.Month, d.Day, d.ToString("HH:mm", Inv));
+    }
+
+    public static string WeekdayShort(DateTime d) =>
+        Strings.T($"date.weekday.short.{(int)d.DayOfWeek}", d.ToString("ddd", Inv));
 
     public static string Ago(long unix)
     {
         var d = DateTimeOffset.UtcNow - DateTimeOffset.FromUnixTimeSeconds(unix);
-        if (d.TotalMinutes < 1) return "just now";
-        if (d.TotalHours < 1) return $"{(int)d.TotalMinutes} min ago";
-        if (d.TotalDays < 1) return $"{(int)d.TotalHours} h ago";
+        if (d.TotalMinutes < 1) return Strings.T("date.justNow", "just now");
+        if (d.TotalHours < 1) return Strings.F("date.minAgo", "{0} min ago", (int)d.TotalMinutes);
+        if (d.TotalDays < 1) return Strings.F("date.hourAgo", "{0} h ago", (int)d.TotalHours);
         return Date(unix);
     }
 
@@ -112,12 +125,22 @@ public static class Networks
         Changed?.Invoke();
     }
 
-    /// <summary>The picked network for a sentence ("used today on Home"); "" for all networks.</summary>
+    /// <summary>The picked network for a sentence ("used today on Home" / "在 Home 上"); "" for all networks.</summary>
     public static string On => Selected switch
     {
         null => "",
-        NetworkLabel.Unknown => " on an unknown network",
-        var id => " on " + (Known.FirstOrDefault(n => n.Id == id) is { } n ? NetworkLabel.For(n) : "this network"),
+        NetworkLabel.Unknown => Strings.T("overview.network.unknown", " on an unknown network"),
+        var id => Known.FirstOrDefault(n => n.Id == id) is { } n
+            ? Strings.F("overview.network.named", " on {0}", NetworkLabel.For(n))
+            : Strings.T("overview.network.this", " on this network"),
+    };
+
+    /// <summary>Plain network name for headings (null when all networks are selected).</summary>
+    public static string? SelectedName => Selected switch
+    {
+        null => null,
+        NetworkLabel.Unknown => Strings.T("networkLabel.unknown", "Unknown network"),
+        var id => Known.FirstOrDefault(n => n.Id == id) is { } n ? NetworkLabel.For(n) : null,
     };
 }
 
@@ -154,16 +177,27 @@ public static class Periods
         {
             case Kind.Day:
                 start = anchor.Date; end = start.AddDays(1);
-                label = start == System.DateTime.Today ? "Today, " + start.ToString("dddd d MMMM", inv) : start.ToString("dddd, d MMM yyyy", inv);
+                label = Strings.IsEnglish
+                    ? (start == System.DateTime.Today ? "Today, " + start.ToString("dddd d MMMM", inv) : start.ToString("dddd, d MMM yyyy", inv))
+                    : (start == System.DateTime.Today
+                        ? Strings.F("date.todayPrefix", "Today, {0}/{1} {2}", start.Month, start.Day, Fmt.WeekdayShort(start))
+                        : Strings.F("date.dayLabel", "{0}/{1}/{2} {3}", start.Year, start.Month, start.Day, Fmt.WeekdayShort(start)));
                 break;
             case Kind.Week:
                 (start, end) = Core.Usage.Cycle.Week(anchor, WeekStart);
-                label = $"{start.ToString("d MMM", inv)} - {end.AddDays(-1).ToString("d MMM yyyy", inv)}";
+                var weekEnd = end.AddDays(-1);
+                label = Strings.IsEnglish
+                    ? $"{start.ToString("d MMM", inv)} - {weekEnd.ToString("d MMM yyyy", inv)}"
+                    : $"{Strings.F("date.shortDate", "{0}/{1}", start.Month, start.Day)} - {Strings.F("date.date", "{0}/{1}/{2}", weekEnd.Year, weekEnd.Month, weekEnd.Day)}";
                 break;
             default:
                 (start, end) = Core.Usage.Cycle.Month(anchor, MonthDay);
-                label = MonthDay == 1 ? start.ToString("MMMM yyyy", inv)
-                    : $"{start.ToString("d MMM", inv)} - {end.AddDays(-1).ToString("d MMM yyyy", inv)}";
+                var monthEnd = end.AddDays(-1);
+                label = MonthDay == 1
+                    ? (Strings.IsEnglish ? start.ToString("MMMM yyyy", inv) : Strings.F("date.monthLabel", "{0}/{1}", start.Year, start.Month))
+                    : (Strings.IsEnglish
+                        ? $"{start.ToString("d MMM", inv)} - {monthEnd.ToString("d MMM yyyy", inv)}"
+                        : $"{Strings.F("date.shortDate", "{0}/{1}", start.Month, start.Day)} - {Strings.F("date.date", "{0}/{1}/{2}", monthEnd.Year, monthEnd.Month, monthEnd.Day)}");
                 break;
         }
         return (new DateTimeOffset(start).ToUnixTimeSeconds(), new DateTimeOffset(end).ToUnixTimeSeconds(), label);

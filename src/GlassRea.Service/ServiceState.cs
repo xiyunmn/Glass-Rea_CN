@@ -27,6 +27,7 @@ public sealed class ServiceState(Database db, Permissions? permissions = null)
         [SettingKeys.Priority] = Priority.Normal,
         [SettingKeys.MonthStartDay] = Cycle.DefaultMonthDay.ToString(System.Globalization.CultureInfo.InvariantCulture),
         [SettingKeys.WeekStart] = Cycle.WeekStartKey(Cycle.DefaultWeekStart),
+        [SettingKeys.Language] = "",
     };
 
     public string Setting(string key) => db.GetSetting(key) ?? Defaults.GetValueOrDefault(key, "");

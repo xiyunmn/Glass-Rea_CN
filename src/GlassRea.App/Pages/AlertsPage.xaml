@@ -9,13 +9,13 @@
 
         <Border Style="{StaticResource Card}" VerticalAlignment="Top">
             <StackPanel Spacing="14">
-                <TextBlock Text="Alerts" Style="{StaticResource PageTitle}" />
-                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                <TextBlock x:Name="PageHeading" Text="Alerts" Style="{StaticResource PageTitle}" />
+                <TextBlock x:Name="PageDesc" Style="{StaticResource Muted}" TextWrapping="Wrap"
                            Text="Glass-Rea stays quiet unless something is worth knowing: an app going online for the first time, a new device on your Wi-Fi, or a data limit getting close." />
                 <StackPanel Spacing="8">
-                    <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock x:Name="CountText" Style="{StaticResource BigNumber}" /><TextBlock Text="in the list" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="0,0,0,6" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10"><TextBlock x:Name="CountText" Style="{StaticResource BigNumber}" /><TextBlock x:Name="InListLabel" Text="in the list" Style="{StaticResource Caption}" VerticalAlignment="Bottom" Margin="0,0,0,6" /></StackPanel>
                 </StackPanel>
-                <HyperlinkButton Content="Choose which alerts you get" Padding="0" Click="OnSettings" />
+                <HyperlinkButton x:Name="ChooseAlertsLink" Content="Choose which alerts you get" Padding="0" Click="OnSettings" />
             </StackPanel>
         </Border>
 
@@ -40,8 +40,8 @@
                 </ListView>
                 <StackPanel x:Name="Empty" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                     <FontIcon Glyph="&#xEA8F;" FontSize="28" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                    <TextBlock Text="No alerts yet" Style="{StaticResource CardTitle}" HorizontalAlignment="Center" />
-                    <TextBlock Text="New apps, new devices and data limits will show up here." Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyTitle" Text="No alerts yet" Style="{StaticResource CardTitle}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyBody" Text="New apps, new devices and data limits will show up here." Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </Border>

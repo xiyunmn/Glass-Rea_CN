@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using GlassRea.Core.Localization;
 using GlassRea.Setup.Installer;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -20,10 +21,12 @@ public static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        Strings.CaptureSystemLanguage();
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+        Strings.Use(Strings.ReadSavedChoice());
 
         // Opened straight from the install folder, the uninstaller has nothing to install, so it uninstalls.
         var mode = args.Contains("--uninstall") || (!Engine.HasPayload && Paths.IsInsideInstallDir(Environment.ProcessPath))

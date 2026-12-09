@@ -12,7 +12,7 @@
             <Grid ColumnSpacing="20">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="Block an app's internet" Style="{StaticResource PageTitle}" />
+                    <TextBlock x:Name="PageHeading" Text="Block an app's internet" Style="{StaticResource PageTitle}" />
                     <TextBlock x:Name="Summary" Style="{StaticResource Caption}" Text="Turn an app off to block it in Windows Firewall. It keeps working offline; turn it back on any time." />
                 </StackPanel>
                 <AutoSuggestBox x:Name="Search" Grid.Column="1" Width="280" PlaceholderText="Find an app" QueryIcon="Find" TextChanged="OnSearch" VerticalAlignment="Center" />
@@ -42,7 +42,7 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{x:Bind Row.Total, Mode=OneWay}" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 <ToggleSwitch Grid.Column="3" IsOn="{x:Bind Row.Allowed, Mode=OneWay}" IsEnabled="{x:Bind Row.CanBlock, Mode=OneWay}" Toggled="OnToggle"
-                                              OnContent="Online" OffContent="Blocked" MinWidth="0" Margin="12,0,0,0" />
+                                              OnContent="{x:Bind Row.OnlineLabel, Mode=OneWay}" OffContent="{x:Bind Row.BlockedLabel, Mode=OneWay}" MinWidth="0" Margin="12,0,0,0" />
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>

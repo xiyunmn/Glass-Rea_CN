@@ -1,4 +1,5 @@
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
@@ -160,11 +161,11 @@ public sealed class PeriodPicker : StackPanel
         Orientation = Orientation.Horizontal;
         Spacing = 6;
         VerticalAlignment = VerticalAlignment.Top;
-        _prev = Arrow("", "Previous");
-        _next = Arrow("", "Next");
+        _prev = Arrow("", Strings.T("common.previous", "Previous"));
+        _next = Arrow("", Strings.T("common.next", "Next"));
         _prev.Click += (_, _) => { _anchor = Periods.Step(Kind, _anchor, -1); Update(); };
         _next.Click += (_, _) => { _anchor = Periods.Step(Kind, _anchor, 1); Update(); };
-        _kind.SetItems("Day", "Week", "Month");
+        _kind.SetItems(Strings.T("common.day", "Day"), Strings.T("common.week", "Week"), Strings.T("common.month", "Month"));
         _kind.SelectionChanged += i => { Kind = (Periods.Kind)i; _anchor = DateTime.Today; Update(); };
         Children.Add(_prev);
         Children.Add(_kind);
@@ -227,15 +228,16 @@ public sealed class NetworkSwitch : Button
         // The window lives as long as the app, so these subscriptions do too.
         Networks.ListChanged += Fill;
         Networks.Changed += ShowSelected;
+        Strings.Changed += Fill;
         Fill();
     }
 
     private void Fill()
     {
         _menu.Items.Clear();
-        _menu.Items.Add(Item(null, "All networks", "\uE81E", null));
+        _menu.Items.Add(Item(null, Strings.T("common.allNetworks", "All networks"), "\uE81E", null));
         _menu.Items.Add(new MenuFlyoutSeparator());
-        foreach (var n in Networks.Known) _menu.Items.Add(Item(n.Id, NetworkLabel.For(n), Glyph(n), n.Current ? "Now" : null));
+        foreach (var n in Networks.Known) _menu.Items.Add(Item(n.Id, NetworkLabel.For(n), Glyph(n), n.Current ? Strings.T("common.now", "Now") : null));
         ShowSelected();
         ShownChanged?.Invoke(Networks.Known.Count >= 2);
     }
@@ -251,12 +253,14 @@ public sealed class NetworkSwitch : Button
     private void ShowSelected()
     {
         var picked = Networks.Known.FirstOrDefault(n => n.Id == Networks.Selected);
-        var label = picked is null ? "All networks" : NetworkLabel.For(picked);
+        var label = picked is null ? Strings.T("common.allNetworks", "All networks") : NetworkLabel.For(picked);
         _name.Text = label;
         _icon.Glyph = picked is null ? "\uE81E" : Glyph(picked);
         foreach (var item in _menu.Items.OfType<RadioMenuFlyoutItem>()) item.IsChecked = (long?)item.Tag == Networks.Selected;
-        AutomationProperties.SetName(this, $"Network counted: {label}");
-        ToolTipService.SetToolTip(this, picked is null ? "Counting every network. Pick one to count only it." : $"Counting only {label}");
+        AutomationProperties.SetName(this, Strings.F("common.networkCounted", "Network counted: {0}", label));
+        ToolTipService.SetToolTip(this, picked is null
+            ? Strings.T("common.networkTip.all", "Counting every network. Pick one to count only it.")
+            : Strings.F("common.networkTip.one", "Counting only {0}", label));
     }
 
     private static string Glyph(NetworkInfo n) => n.Id == NetworkLabel.Unknown ? "\uE9CE" : n.Kind switch
@@ -279,9 +283,9 @@ public static class RenameFlyout
     /// <param name="saved">Runs once it's saved and the flyout has closed, to show the new name.</param>
     public static void Show(FrameworkElement at, string custom, string own, string resetLabel, int maxLength, Func<string, Task> save, Func<Task> saved)
     {
-        var box = new TextBox { Header = "Name", Text = custom, PlaceholderText = own, MaxLength = maxLength, Width = 240 };
+        var box = new TextBox { Header = Strings.T("common.name", "Name"), Text = custom, PlaceholderText = own, MaxLength = maxLength, Width = 240 };
         var error = new TextBlock { Style = (Style)Application.Current.Resources["Caption"], TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
-        var ok = new Button { Content = "Save", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var ok = new Button { Content = Strings.T("common.save", "Save"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         var reset = new Button { Content = resetLabel, IsEnabled = custom.Length > 0 };
         var flyout = new Flyout
         {
@@ -302,7 +306,7 @@ public static class RenameFlyout
             }
             catch (Exception ex) when (Service.IsOffline(ex) || ex is ServiceException)
             {
-                error.Text = ex is ServiceException ? ex.Message : "The Glass-Rea service isn't answering. Try again in a moment.";
+                error.Text = ex is ServiceException ? ex.Message : Strings.T("common.serviceNotAnswering", "The Glass-Rea service isn't answering. Try again in a moment.");
                 error.Visibility = Visibility.Visible;
                 ok.IsEnabled = true;
                 reset.IsEnabled = custom.Length > 0;

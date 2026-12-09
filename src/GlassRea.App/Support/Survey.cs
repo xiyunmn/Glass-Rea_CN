@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using GlassRea.Core.Survey;
 
@@ -35,12 +36,12 @@ public static class Survey
             Log.Warn("Survey", $"Not kept: {(int)response.StatusCode} {error}");
             return (int)response.StatusCode == 429 && error is not null
                 ? error
-                : "The survey couldn't take your answers right now. Please try again later.";
+                : Strings.T("survey.errorBusy", "The survey couldn't take your answers right now. Please try again later.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             Log.Warn("Survey", "Couldn't reach the survey", ex);
-            return "Couldn't reach the survey. Check your internet connection and try again.";
+            return Strings.T("survey.errorOffline", "Couldn't reach the survey. Check your internet connection and try again.");
         }
     }
 

@@ -1,4 +1,5 @@
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Look;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Xaml;
@@ -15,6 +16,12 @@ public sealed partial class AlertsPage : UserControl, IPage
     public AlertsPage()
     {
         InitializeComponent();
+        PageHeading.Text = Strings.T("alerts.title", "Alerts");
+        PageDesc.Text = Strings.T("alerts.desc", "Glass-Rea stays quiet unless something is worth knowing: an app going online for the first time, a new device on your Wi-Fi, or a data limit getting close.");
+        InListLabel.Text = Strings.T("alerts.inList", "in the list");
+        ChooseAlertsLink.Content = Strings.T("alerts.chooseLink", "Choose which alerts you get");
+        EmptyTitle.Text = Strings.T("alerts.emptyTitle", "No alerts yet");
+        EmptyBody.Text = Strings.T("alerts.emptyBody", "New apps, new devices and data limits will show up here.");
         List.ItemsSource = _rows;
     }
 
@@ -32,7 +39,7 @@ public sealed partial class AlertsPage : UserControl, IPage
 
     /// <summary>The alert's title, finished off when the program it names had no name.</summary>
     public static string Title(AlertInfo a) =>
-        a.Title.TrimEnd().EndsWith(':') ? a.Title.TrimEnd() + " a program Windows didn't name" : a.Title;
+        a.Title.TrimEnd().EndsWith(':') ? a.Title.TrimEnd().TrimEnd(':') + Strings.T("alerts.unnamedSuffix", ": a program Windows didn't name") : a.Title;
 
     public async Task Refresh()
     {

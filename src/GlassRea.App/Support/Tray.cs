@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using GlassRea.Core.Localization;
 
 namespace GlassRea.App.Support;
 
@@ -102,9 +103,9 @@ public sealed partial class Tray : IDisposable
     private void ShowMenu()
     {
         var menu = CreatePopupMenu();
-        AppendMenuW(menu, 0, CmdOpen, "Open Glass-Rea");
+        AppendMenuW(menu, 0, CmdOpen, Strings.T("tray.open", "Open Glass-Rea"));
         AppendMenuW(menu, 0x800 /* MF_SEPARATOR */, 0, null);
-        AppendMenuW(menu, 0, CmdExit, "Exit");
+        AppendMenuW(menu, 0, CmdExit, Strings.T("tray.exit", "Exit"));
         SetMenuDefaultItem(menu, CmdOpen, 0);
         GetCursorPos(out var pt);
         SetForegroundWindow(_hwnd); // so the menu closes when you click elsewhere

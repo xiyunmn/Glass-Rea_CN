@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GlassRea.Core.Localization;
 
 namespace GlassRea.App.Support;
 
@@ -41,6 +42,8 @@ public sealed class PreferencesState
     /// answered. Kept for asks to come; the rating bar doesn't read it.
     /// </summary>
     public bool? WantsAsks { get; set; }
+    /// <summary>Display language preference: "auto" (follow Windows), "en", "zh-Hans", or an external pack code.</summary>
+    public string Language { get; set; } = Strings.Auto;
 }
 
 public static class Preferences

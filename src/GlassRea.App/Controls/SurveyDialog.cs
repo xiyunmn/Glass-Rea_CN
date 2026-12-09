@@ -1,4 +1,5 @@
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Survey;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -25,7 +26,7 @@ public sealed class SurveyDialog : ContentDialog
     private readonly TextBlock _privacy = new()
     {
         TextWrapping = TextWrapping.Wrap,
-        Text = "Your answers are sent with this version's number, and nothing else about you or this PC.",
+        Text = Strings.T("survey.privacy", "Your answers are sent with this version's number, and nothing else about you or this PC."),
     };
     private readonly Border _stepHost = new();
     private readonly StackPanel _form = new() { Spacing = 16, Width = 480 }; // the same width on every step, so the dialog doesn't jump
@@ -46,14 +47,18 @@ public sealed class SurveyDialog : ContentDialog
     private SurveyDialog()
     {
         Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"];
-        Title = "Help shape Glass-Rea";
-        CloseButtonText = "Cancel";
+        Title = Strings.T("survey.title", "Help shape Glass-Rea");
+        CloseButtonText = Strings.T("common.cancel", "Cancel");
         DefaultButton = ContentDialogButton.Primary;
         _stepLabel.Style = _privacy.Style = (Style)Application.Current.Resources["Caption"];
 
-        _choice.Items.Add("No, English is fine");
-        _choice.Items.Add("Yes");
-        AutomationProperties.SetName(_choice, LanguageQuestion);
+        var languageQuestion = Strings.T("survey.q1", "Would you like Glass-Rea in another language?");
+        var asksQuestion = Strings.T("survey.q2", "Would you like Glass-Rea to ask for your feedback, or tell you what's new, now and then?");
+        var notesQuestion = Strings.T("survey.q3", "Anything you'd like to see or change?");
+
+        _choice.Items.Add(Strings.T("survey.q1.no", "No, English is fine"));
+        _choice.Items.Add(Strings.T("survey.q1.yes", "Yes"));
+        AutomationProperties.SetName(_choice, languageQuestion);
         _choice.SelectionChanged += (_, _) =>
         {
             _languagePanel.Visibility = _choice.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -66,13 +71,13 @@ public sealed class SurveyDialog : ContentDialog
             _languages.Add((language.Id, box));
             grid.Children.Add(box);
         }
-        _otherLanguage = new TextBox { Header = "Another language", PlaceholderText = "Its name", MaxLength = SurveyForm.OtherLanguageMax };
+        _otherLanguage = new TextBox { Header = Strings.T("survey.q1.otherHeader", "Another language"), PlaceholderText = Strings.T("survey.q1.otherPlaceholder", "Its name"), MaxLength = SurveyForm.OtherLanguageMax };
         _languagePanel.Children.Add(grid);
         _languagePanel.Children.Add(_otherLanguage);
 
-        _asks.Items.Add("Yes, now and then");
-        _asks.Items.Add("No, please don't");
-        AutomationProperties.SetName(_asks, AsksQuestion);
+        _asks.Items.Add(Strings.T("survey.q2.yes", "Yes, now and then"));
+        _asks.Items.Add(Strings.T("survey.q2.no", "No, please don't"));
+        AutomationProperties.SetName(_asks, asksQuestion);
         _asks.SelectionChanged += (_, _) => Refresh();
 
         _notes = new TextBox
@@ -81,17 +86,17 @@ public sealed class SurveyDialog : ContentDialog
             TextWrapping = TextWrapping.Wrap,
             Height = 130,
             MaxLength = SurveyForm.NotesMax,
-            PlaceholderText = "Ideas, problems, anything. Please leave out names, emails and other personal details.",
+            PlaceholderText = Strings.T("survey.q3.placeholder", "Ideas, problems, anything. Please leave out names, emails and other personal details."),
         };
-        AutomationProperties.SetName(_notes, NotesQuestion);
+        AutomationProperties.SetName(_notes, notesQuestion);
         ScrollViewer.SetVerticalScrollBarVisibility(_notes, ScrollBarVisibility.Auto);
         _notes.TextChanged += (_, _) => Refresh();
 
         _steps =
         [
-            Question(LanguageQuestion, _choice, _languagePanel),
-            Question(AsksQuestion, _asks),
-            Question(NotesQuestion, _notes),
+            Question(languageQuestion, _choice, _languagePanel),
+            Question(asksQuestion, _asks),
+            Question(notesQuestion, _notes),
         ];
         _form.Children.Add(_stepLabel);
         _form.Children.Add(_stepHost);
@@ -102,10 +107,6 @@ public sealed class SurveyDialog : ContentDialog
         SecondaryButtonClick += OnBack;
         Show(0);
     }
-
-    private const string LanguageQuestion = "Would you like Glass-Rea in another language?";
-    private const string AsksQuestion = "Would you like Glass-Rea to ask for your feedback, or tell you what's new, now and then?";
-    private const string NotesQuestion = "Anything you'd like to see or change?";
 
     private static StackPanel Question(string text, params UIElement[] answer)
     {
@@ -122,10 +123,10 @@ public sealed class SurveyDialog : ContentDialog
     {
         _step = step;
         _stepHost.Child = _steps[step];
-        _stepLabel.Text = $"Question {step + 1} of {_steps.Length}. Skip any you like.";
+        _stepLabel.Text = Strings.F("survey.step", "Question {0} of {1}. Skip any you like.", step + 1, _steps.Length);
         _privacy.Visibility = Last ? Visibility.Visible : Visibility.Collapsed;
-        PrimaryButtonText = Last ? "Send" : "Next";
-        SecondaryButtonText = step > 0 ? "Back" : "";
+        PrimaryButtonText = Last ? Strings.T("survey.send", "Send") : Strings.T("survey.next", "Next");
+        SecondaryButtonText = step > 0 ? Strings.T("survey.back", "Back") : "";
         _problem.IsOpen = false;
         Refresh();
     }
@@ -154,7 +155,7 @@ public sealed class SurveyDialog : ContentDialog
         var deferral = args.GetDeferral();
         IsPrimaryButtonEnabled = IsSecondaryButtonEnabled = false;
         _form.IsHitTestVisible = false;
-        PrimaryButtonText = "Sending...";
+        PrimaryButtonText = Strings.T("survey.sending", "Sending...");
         _problem.IsOpen = false;
         try
         {
@@ -165,16 +166,16 @@ public sealed class SurveyDialog : ContentDialog
             {
                 Sent = true;
                 Preferences.Update(s => { s.SurveyDone = true; if (asks is not null) s.WantsAsks = asks; });
-                Title = "Thank you";
-                Content = new TextBlock { Text = "Your answers were sent. They help decide what comes next.", TextWrapping = TextWrapping.Wrap };
+                Title = Strings.T("survey.thanksTitle", "Thank you");
+                Content = new TextBlock { Text = Strings.T("survey.thanksBody", "Your answers were sent. They help decide what comes next."), TextWrapping = TextWrapping.Wrap };
                 PrimaryButtonText = SecondaryButtonText = "";
-                CloseButtonText = "Close";
+                CloseButtonText = Strings.T("common.close", "Close");
                 DefaultButton = ContentDialogButton.Close;
                 return;
             }
             _problem.Message = error;
             _problem.IsOpen = true;
-            PrimaryButtonText = "Send";
+            PrimaryButtonText = Strings.T("survey.send", "Send");
             Refresh();
         }
         finally

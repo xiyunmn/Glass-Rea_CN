@@ -1,3 +1,4 @@
+using GlassRea.Core.Localization;
 using Microsoft.Win32;
 
 namespace GlassRea.Setup.Installer;
@@ -49,7 +50,7 @@ public static class Legacy
                 Log.Write($"Kept {to}; left the old {from} in place");
                 continue;
             }
-            status.Report("Moving your history to the new name");
+            status.Report(Strings.T("setup.status.movingHistory", "Moving your history to the new name"));
             if (Directory.Exists(to)) Directory.Delete(to);
             Folders.Move(from, to);
             Log.Write($"Moved {from} to {to}");

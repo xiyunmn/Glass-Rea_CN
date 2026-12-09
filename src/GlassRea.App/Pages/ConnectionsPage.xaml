@@ -49,19 +49,19 @@
                 <InfoBar x:Name="BlockError" Grid.Row="1" Severity="Error" IsOpen="False" IsClosable="True" />
                 <Grid Grid.Row="2" ColumnSpacing="12">
                     <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource Row}"><StackPanel><TextBlock Text="Downloaded" Style="{StaticResource Caption}" /><TextBlock x:Name="KDown" Style="{StaticResource BigNumber}" FontSize="20" /></StackPanel></Border>
-                    <Border Grid.Column="1" Style="{StaticResource Row}"><StackPanel><TextBlock Text="Uploaded" Style="{StaticResource Caption}" /><TextBlock x:Name="KUp" Style="{StaticResource BigNumber}" FontSize="20" /></StackPanel></Border>
+                    <Border Style="{StaticResource Row}"><StackPanel><TextBlock x:Name="KDownLabel" Text="Downloaded" Style="{StaticResource Caption}" /><TextBlock x:Name="KDown" Style="{StaticResource BigNumber}" FontSize="20" /></StackPanel></Border>
+                    <Border Grid.Column="1" Style="{StaticResource Row}"><StackPanel><TextBlock x:Name="KUpLabel" Text="Uploaded" Style="{StaticResource Caption}" /><TextBlock x:Name="KUp" Style="{StaticResource BigNumber}" FontSize="20" /></StackPanel></Border>
                     <Border Grid.Column="2" Style="{StaticResource Row}"><StackPanel><TextBlock x:Name="KShareLabel" Text="Share of the period" Style="{StaticResource Caption}" /><TextBlock x:Name="KShare" Style="{StaticResource BigNumber}" FontSize="20" /></StackPanel></Border>
                 </Grid>
                 <Grid Grid.Row="3" RowSpacing="6">
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <TextBlock Text="Who it talked to" Style="{StaticResource CardTitle}" />
+                    <TextBlock x:Name="HostsHeading" Text="Who it talked to" Style="{StaticResource CardTitle}" />
                     <Grid Grid.Row="1" Padding="12,0,28,0" ColumnSpacing="12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="100" /><ColumnDefinition Width="100" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="Host" Style="{StaticResource Caption}" />
-                        <TextBlock Grid.Column="1" Text="Download" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="2" Text="Upload" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="Last seen" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="ColHost" Text="Host" Style="{StaticResource Caption}" />
+                        <TextBlock x:Name="ColDown" Grid.Column="1" Text="Download" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="ColUp" Grid.Column="2" Text="Upload" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                        <TextBlock x:Name="ColLastSeen" Grid.Column="3" Text="Last seen" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
                     </Grid>
                     <ListView x:Name="Hosts" Grid.Row="2" SelectionMode="None" Padding="0,0,0,84">
                         <ListView.ItemTemplate>

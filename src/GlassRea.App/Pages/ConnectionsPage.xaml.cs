@@ -1,5 +1,6 @@
 using GlassRea.App.Controls;
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Look;
 using GlassRea.Core.Net;
 using GlassRea.Core.Protocol;
@@ -28,6 +29,16 @@ public sealed partial class ConnectionsPage : UserControl, IPage
     public ConnectionsPage()
     {
         InitializeComponent();
+        NoApps.Text = Strings.T("conn.noApps", "No app used the network in this period.");
+        KDownLabel.Text = Strings.T("conn.downloaded", "Downloaded");
+        KUpLabel.Text = Strings.T("conn.uploaded", "Uploaded");
+        KShareLabel.Text = Strings.T("conn.sharePeriod", "Share of the period");
+        HostsHeading.Text = Strings.T("conn.hostsTitle", "Who it talked to");
+        ColHost.Text = Strings.T("conn.col.host", "Host");
+        ColDown.Text = Strings.T("conn.col.down", "Download");
+        ColUp.Text = Strings.T("conn.col.up", "Upload");
+        ColLastSeen.Text = Strings.T("conn.col.lastSeen", "Last seen");
+        NoHosts.Text = Strings.T("conn.noHosts", "No connections recorded for this app in this period. Windows' history doesn't keep hosts, so older periods only show totals.");
         Apps.ItemsSource = _apps;
         Hosts.ItemsSource = _hosts;
         PickerHost.Content = _period;
@@ -87,11 +98,13 @@ public sealed partial class ConnectionsPage : UserControl, IPage
         KUp.Text = Fmt.Bytes(app.Out);
         // A VPN carries the other apps' traffic, so it isn't in the apps' total; its share is of the connection.
         var total = app.IsTunnel ? _connectionTotal : _periodTotal;
-        KShareLabel.Text = app.IsTunnel ? "Share of your connection" : "Share of the period";
+        KShareLabel.Text = app.IsTunnel
+            ? Strings.T("conn.shareConnection", "Share of your connection")
+            : Strings.T("conn.sharePeriod", "Share of the period");
         KShare.Text = total > 0 ? Fmt.Percent(Math.Min(1, (double)(app.In + app.Out) / total)) : app.IsTunnel ? "-" : "0%";
-        BlockButton.Content = app.Blocked ? "Allow internet" : "Block internet";
+        BlockButton.Content = app.Blocked ? Strings.T("conn.allow", "Allow internet") : Strings.T("conn.block", "Block internet");
         BlockButton.IsEnabled = app.CanBlock;
-        ToolTipService.SetToolTip(BlockButton, app.CanBlock ? null : "This one has no program file of its own, so it can't be blocked separately.");
+        ToolTipService.SetToolTip(BlockButton, app.CanBlock ? null : Strings.T("conn.cannotBlockTip", "This one has no program file of its own, so it can't be blocked separately."));
         if (animate && changed) foreach (var child in Detail.Children) Motion.Arrive(child, 0, rise: 6);
 
         var to = Math.Min(_period.To, DateTimeOffset.Now.ToUnixTimeSeconds());
@@ -110,7 +123,7 @@ public sealed partial class ConnectionsPage : UserControl, IPage
         _hosts.Sync(hosts.Select(h =>
         {
             var scope = ScopeOf(h);
-            var name = h.Name ?? (scope == Scope.Lan ? lan.GetValueOrDefault(h.Ip) ?? "Device on your network" : h.Ip);
+            var name = h.Name ?? (scope == Scope.Lan ? lan.GetValueOrDefault(h.Ip) ?? Strings.T("conn.lanDevice", "Device on your network") : h.Ip);
             return new HostRow(name, h.Ip, Fmt.Bytes(h.In), Fmt.Bytes(h.Out), Fmt.Ago(h.LastSeen));
         }).ToList());
         NoHosts.Visibility = hosts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -128,7 +141,9 @@ public sealed partial class ConnectionsPage : UserControl, IPage
         }
         catch (Exception ex)
         {
-            BlockError.Title = block ? $"Couldn't block {app.Name}" : $"Couldn't allow {app.Name}";
+            BlockError.Title = block
+                ? Strings.F("conn.blockFailed", "Couldn't block {0}", app.Name)
+                : Strings.F("conn.allowFailed", "Couldn't allow {0}", app.Name);
             BlockError.Message = ex.Message;
             BlockError.IsOpen = true;
         }

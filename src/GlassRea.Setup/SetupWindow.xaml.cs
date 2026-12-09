@@ -2,12 +2,14 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Setup.Installer;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
@@ -62,9 +64,10 @@ public sealed partial class SetupWindow : Window
         Appearance.Changed += UpdateGlow;
         UpdateGlow();
 
-        VersionText.Text = $"Version {Paths.Version}";
+        ApplyLocalization();
+        VersionText.Text = Strings.F("setup.version", "Version {0}", Paths.Version);
         InstallPathText.Text = Paths.InstallDir;
-        KeepText.Text = $"It stays in {Paths.DataDir}, so installing again picks up where you left off.";
+        KeepText.Text = Strings.F("setup.remove.keepCaption", "It stays in {0}, so installing again picks up where you left off.", Paths.DataDir);
         PrepareWelcome();
 
         Root.Loaded += (_, _) =>
@@ -77,44 +80,80 @@ public sealed partial class SetupWindow : Window
         };
     }
 
+    private void ApplyLocalization()
+    {
+        Title = TitleBarText.Text = Strings.T("setup.title", "Glass-Rea Setup");
+        TaglineText.Text = Strings.T("setup.tagline", "See what every app does with your internet.");
+        MadeByText.Text = Strings.T("setup.madeBy", "Made by Tem Revil");
+
+        WelcomeBody.Text = Strings.T("setup.welcome.installBody", "It records how much each app uses the internet, even while its window is closed, and lets you cut any app off with one switch.");
+        StartTitle.Text = Strings.T("setup.opt.startWithWindows", "Start with Windows");
+        AutomationProperties.SetName(StartToggle, StartTitle.Text);
+        StartCaption.Text = Strings.T("setup.opt.startCaption", "Opens quietly in the tray when you sign in");
+        InstallsToTitle.Text = Strings.T("setup.opt.installsTo", "Installs to");
+        ChangeFolderButton.Content = Strings.T("setup.opt.change", "Change");
+        AutomationProperties.SetName(ChangeFolderButton, Strings.T("setup.opt.changeAuto", "Change install folder"));
+        DotnetTitle.Text = Strings.T("setup.opt.dotnet", ".NET 10");
+        PrivacyPrefix.Text = Strings.T("setup.opt.privacyPrefix", "What it records never leaves your PC.") + " ";
+        PrivacyLinkText.Text = Strings.T("setup.opt.privacyLink", "Privacy policy");
+        WelcomeCancelButton.Content = RemoveCancelButton.Content = Strings.T("common.cancel", "Cancel");
+
+        RemoveTitle.Text = Strings.T("setup.remove.title", "Remove Glass-Rea");
+        RemoveBody.Text = Strings.T("setup.remove.body", "This removes the app, its recording service, and every firewall block it made, so no app stays cut off.");
+        KeepTitle.Text = Strings.T("setup.remove.keep", "Keep my usage history");
+        AutomationProperties.SetName(KeepToggle, KeepTitle.Text);
+        RemoveButton.Content = Strings.T("setup.remove.btn", "Remove");
+
+        OpenAppCheck.Content = Strings.T("setup.done.openApp", "Open Glass-Rea now");
+        VisitSitePrefix.Text = Strings.T("setup.done.visitSitePrefix", "Visit ");
+        AutomationProperties.SetName(OpenSiteCheck, Strings.T("setup.done.visitSiteAuto", "Visit temrevil.com"));
+        FinishButton.Content = Strings.T("setup.done.finish", "Finish");
+
+        ErrorCloseButton.Content = Strings.T("common.close", "Close");
+        ErrorRetryButton.Content = Strings.T("setup.error.retry", "Try again");
+    }
+
     private void PrepareWelcome()
     {
         if (_installed is null)
         {
-            WelcomeTitle.Text = "Install Glass-Rea";
-            InstallButton.Content = "Install";
+            WelcomeTitle.Text = Strings.T("setup.welcome.installTitle", "Install Glass-Rea");
+            InstallButton.Content = Strings.T("setup.welcome.installBtn", "Install");
         }
         else if (_installed == Paths.Version)
         {
-            WelcomeTitle.Text = "Reinstall Glass-Rea";
-            WelcomeBody.Text = $"Version {_installed} is already installed. Installing it again repairs it; your history and settings stay as they are.";
-            InstallButton.Content = "Reinstall";
+            WelcomeTitle.Text = Strings.T("setup.welcome.reinstallTitle", "Reinstall Glass-Rea");
+            WelcomeBody.Text = Strings.F("setup.welcome.reinstallBody", "Version {0} is already installed. Installing it again repairs it; your history and settings stay as they are.", _installed);
+            InstallButton.Content = Strings.T("setup.welcome.reinstallBtn", "Reinstall");
         }
         else
         {
-            WelcomeTitle.Text = "Update Glass-Rea";
-            WelcomeBody.Text = $"Updates {(_installed.Length > 0 ? $"version {_installed}" : "the installed copy")} to {Paths.Version}. Your history and settings stay as they are.";
-            InstallButton.Content = "Update";
+            WelcomeTitle.Text = Strings.T("setup.welcome.updateTitle", "Update Glass-Rea");
+            var fromPart = _installed.Length > 0
+                ? Strings.F("setup.welcome.updateVersionPart", "version {0}", _installed)
+                : Strings.T("setup.welcome.updateCopyPart", "the installed copy");
+            WelcomeBody.Text = Strings.F("setup.welcome.updateBody", "Updates {0} to {1}. Your history and settings stay as they are.", fromPart, Paths.Version);
+            InstallButton.Content = Strings.T("setup.welcome.updateBtn", "Update");
         }
         StartToggle.IsOn = (_installed is null && !_legacy) || Integration.StartsWithWindows() || Legacy.StartedWithWindows();
         if (_installed is null && _legacy)
         {
-            WelcomeTitle.Text = "Update to Glass-Rea";
-            WelcomeBody.Text = "Glasswire REA is now called Glass-Rea. This replaces the old copy and brings your history, settings and firewall blocks with it.";
-            InstallButton.Content = "Update";
+            WelcomeTitle.Text = Strings.T("setup.welcome.legacyTitle", "Update to Glass-Rea");
+            WelcomeBody.Text = Strings.T("setup.welcome.legacyBody", "Glasswire REA is now called Glass-Rea. This replaces the old copy and brings your history, settings and firewall blocks with it.");
+            InstallButton.Content = Strings.T("setup.welcome.updateBtn", "Update");
         }
         RuntimeText.Text = Runtime.IsInstalled()
-            ? "Already on this PC"
-            : "Not on this PC yet. Setup downloads it from Microsoft (about 30 MB) and checks it's signed by Microsoft before running it.";
+            ? Strings.T("setup.opt.dotnetPresent", "Already on this PC")
+            : Strings.T("setup.opt.dotnetMissing", "Not on this PC yet. Setup downloads it from Microsoft (about 30 MB) and checks it's signed by Microsoft before running it.");
         if (ServiceSetup.Exists(Paths.StoreServiceName))
         {
-            WelcomeTitle.Text = "Glass-Rea is already installed";
-            WelcomeBody.Text = "The Microsoft Store copy of Glass-Rea is on this PC, and the Store keeps it up to date. Setup doesn't install a second copy beside it.";
+            WelcomeTitle.Text = Strings.T("setup.welcome.storeTitle", "Glass-Rea is already installed");
+            WelcomeBody.Text = Strings.T("setup.welcome.storeBody", "The Microsoft Store copy of Glass-Rea is on this PC, and the Store keeps it up to date. Setup doesn't install a second copy beside it.");
             InstallButton.IsEnabled = false;
         }
         if (!Engine.HasPayload)
         {
-            WelcomeBody.Text = "This copy of setup was built without the program files, so it can't install. Build it with scripts\\build-setup.ps1.";
+            WelcomeBody.Text = Strings.T("setup.welcome.noPayload", "This copy of setup was built without the program files, so it can't install. Build it with scripts\\build-setup.ps1.");
             InstallButton.IsEnabled = false;
         }
     }
@@ -125,12 +164,14 @@ public sealed partial class SetupWindow : Window
     {
         var start = StartToggle.IsOn;
         var fresh = _installed is null && !_legacy;
-        var verb = fresh ? "Installing" : _installed == Paths.Version ? "Reinstalling" : "Updating";
+        var verb = fresh ? Strings.T("setup.progress.installing", "Installing")
+            : _installed == Paths.Version ? Strings.T("setup.progress.reinstalling", "Reinstalling")
+            : Strings.T("setup.progress.updating", "Updating");
         ChangeFolderButton.IsEnabled = false;
         Run(verb, () => Engine.Install(start, _previousDir), () =>
         {
-            DoneTitle.Text = fresh ? "Glass-Rea is ready" : "Glass-Rea is up to date";
-            DoneBody.Text = "It's recording now, even with its window closed. You'll find it in Start and in the tray.";
+            DoneTitle.Text = fresh ? Strings.T("setup.done.ready", "Glass-Rea is ready") : Strings.T("setup.done.updated", "Glass-Rea is up to date");
+            DoneBody.Text = Strings.T("setup.done.installBody", "It's recording now, even with its window closed. You'll find it in Start and in the tray.");
             OpenAppCheck.Visibility = Visibility.Visible;
         });
     }
@@ -138,12 +179,12 @@ public sealed partial class SetupWindow : Window
     private void OnRemove(object sender, RoutedEventArgs e)
     {
         var keep = KeepToggle.IsOn;
-        Run("Removing", () => Engine.Uninstall(keep), () =>
+        Run(Strings.T("setup.progress.removing", "Removing"), () => Engine.Uninstall(keep), () =>
         {
-            DoneTitle.Text = "Glass-Rea is removed";
+            DoneTitle.Text = Strings.T("setup.done.removed", "Glass-Rea is removed");
             DoneBody.Text = keep
-                ? $"Your history is still in {Paths.DataDir}. Install again any time to pick up where you left off."
-                : "Your history was deleted as well.";
+                ? Strings.F("setup.done.removedKept", "Your history is still in {0}. Install again any time to pick up where you left off.", Paths.DataDir)
+                : Strings.T("setup.done.removedDeleted", "Your history was deleted as well.");
             OpenAppCheck.IsChecked = false;
             OpenAppCheck.Visibility = Visibility.Collapsed;
         });
@@ -156,7 +197,7 @@ public sealed partial class SetupWindow : Window
 
     private void OnChangeFolder(object sender, RoutedEventArgs e)
     {
-        var picked = FolderDialog.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this), "Choose where to install Glass-Rea",
+        var picked = FolderDialog.Pick(WinRT.Interop.WindowNative.GetWindowHandle(this), Strings.T("setup.folder.title", "Choose where to install Glass-Rea"),
             System.IO.Path.GetDirectoryName(Paths.InstallDir) ?? Paths.InstallDir);
         if (picked is null) return;
         var dir = Paths.ChooseInstallDir(picked, out var problem);
@@ -236,11 +277,14 @@ public sealed partial class SetupWindow : Window
                 rows[i].SetFailed();
                 _work = null;
                 ChangeFolderButton.IsEnabled = true;
-                ErrorTitle.Text = _mode == SetupMode.Install ? "Setup couldn't finish" : "Glass-Rea couldn't be fully removed";
+                ErrorTitle.Text = _mode == SetupMode.Install
+                    ? Strings.T("setup.error.installTitle", "Setup couldn't finish")
+                    : Strings.T("setup.error.removeTitle", "Glass-Rea couldn't be fully removed");
                 var reason = ex;
                 while (reason.InnerException is not null) reason = reason.InnerException;
-                ErrorText.Text = ex is SetupException ? ex.Message : $"{step.Title} didn't work. Windows said: {reason.Message}";
-                ErrorLog.Text = $"Full details are in {Log.FilePath}";
+                ErrorText.Text = ex is SetupException ? ex.Message
+                    : Strings.F("setup.error.stepFailed", "{0} didn't work. Windows said: {1}", step.Title, reason.Message);
+                ErrorLog.Text = Strings.F("setup.error.log", "Full details are in {0}", Log.FilePath);
                 await Task.Delay(_animate ? 700 : 0);
                 Show(ErrorPage);
                 return;

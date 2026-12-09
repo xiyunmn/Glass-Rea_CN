@@ -2,6 +2,7 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Paths;
 using Microsoft.Win32.SafeHandles;
 
@@ -40,9 +41,9 @@ public sealed partial class PipeClient(string name = Pipe.Name) : IDisposable
                 {
                     await Connect(ct);
                     await _writer!.WriteLineAsync(JsonSerializer.Serialize(request, Pipe.Json).AsMemory(), waited.Token);
-                    var line = await _reader!.ReadLineAsync(waited.Token) ?? throw new IOException("The service closed the connection.");
+                    var line = await _reader!.ReadLineAsync(waited.Token) ?? throw new IOException(Strings.T("service.pipe.closed", "The service closed the connection."));
                     var response = JsonSerializer.Deserialize<Response>(line, Pipe.Json)!;
-                    if (!response.Ok) throw new ServiceException(response.Error ?? "The service reported an error.");
+                    if (!response.Ok) throw new ServiceException(response.Error ?? Strings.T("service.pipe.error", "The service reported an error."));
                     return response.Data is { } data ? data.Deserialize<T>(Pipe.Json)! : default!;
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -50,7 +51,7 @@ public sealed partial class PipeClient(string name = Pipe.Name) : IDisposable
                     // A service that took the request and never answers: the app shows it isn't answering rather than
                     // waiting for good. Not sent again, since it may have been a change.
                     Reset();
-                    throw new TimeoutException($"The service didn't answer the {request.Op} request within {Answer.TotalSeconds:0} seconds.");
+                    throw new TimeoutException(Strings.F("service.pipe.timeout", "The service didn't answer the {0} request within {1} seconds.", request.Op, $"{Answer.TotalSeconds:0}"));
                 }
                 catch (Exception e) when (e is IOException or TimeoutException or ObjectDisposedException && e is not NotTheServiceException && attempt == 0)
                 {
@@ -146,4 +147,4 @@ public sealed partial class PipeClient(string name = Pipe.Name) : IDisposable
 public sealed class ServiceException(string message) : Exception(message);
 
 /// <summary>The pipe is served by something other than Glass-Rea's service; asking again won't change that.</summary>
-public sealed class NotTheServiceException() : IOException(PipeClient.NotTheService);
+public sealed class NotTheServiceException() : IOException(Strings.T("service.pipe.notService", PipeClient.NotTheService));

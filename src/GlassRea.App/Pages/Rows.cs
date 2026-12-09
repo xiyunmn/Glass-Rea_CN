@@ -1,4 +1,5 @@
 using GlassRea.App.Support;
+using GlassRea.Core.Localization;
 using GlassRea.Core.Protocol;
 using Microsoft.UI.Xaml;
 
@@ -9,6 +10,7 @@ public sealed record AppRow(long Id, string Name, string? Icon, string Glyph, st
 {
     public Visibility TagShown => Tag.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     public double Dim => IsTunnel ? 0.7 : 1;
+    public string OpenTip => Strings.T("apps.openConnections", "Open its connections");
 
     /// <summary>Rows for a report: counted apps by size, then VPN tunnels (shown, never added to totals).</summary>
     public static async Task<List<AppRow>> From(UsageReport r)
@@ -22,8 +24,8 @@ public sealed record AppRow(long Id, string Name, string? Icon, string Glyph, st
             {
                 var face = AppFaces.For(a);
                 var sub = face.About;
-                if (a.Blocked) sub = "Blocked, " + sub;
-                if (a.LanIn + a.LanOut > 0 && !a.IsTunnel) sub += $", plus {Fmt.Bytes(a.LanIn + a.LanOut)} on the local network";
+                if (a.Blocked) sub = Strings.F("row.blockedPrefix", "Blocked, {0}", sub);
+                if (a.LanIn + a.LanOut > 0 && !a.IsTunnel) sub = Strings.F("row.plusLan", "{0}, plus {1} on the local network", sub, Fmt.Bytes(a.LanIn + a.LanOut));
                 return new AppRow(a.AppId, face.Name, face.Icon, face.Glyph, face.Tag, sub, Fmt.Bytes(a.NetIn), Fmt.Bytes(a.NetOut),
                     Fmt.Bytes(a.NetIn + a.NetOut), (double)(a.NetIn + a.NetOut) / max, a.IsTunnel);
             }).ToList();
@@ -33,7 +35,7 @@ public sealed record AppRow(long Id, string Name, string? Icon, string Glyph, st
     public static string NameOf(string? name, string? path) =>
         !string.IsNullOrWhiteSpace(name) ? name
         : !string.IsNullOrWhiteSpace(path) ? System.IO.Path.GetFileNameWithoutExtension(path)
-        : "Unnamed program";
+        : Strings.T("row.unnamedProgram", "Unnamed program");
 }
 
 /// <summary>Builds chart bars for a report: hours for a day, days for a week or month.</summary>
@@ -50,7 +52,7 @@ public static class Bars
                 var hour = from / 3600 + i;
                 byHour.TryGetValue(hour, out var h);
                 var label = DateTimeOffset.FromUnixTimeSeconds(hour * 3600).ToLocalTime().ToString("HH", inv);
-                return new Controls.Bar(label + ":00", h?.NetIn ?? 0, h?.NetOut ?? 0, $"{label}:00 to {label}:59");
+                return new Controls.Bar(label + ":00", h?.NetIn ?? 0, h?.NetOut ?? 0, Strings.F("date.barHour", "{0}:00 to {0}:59", label));
             }).ToList();
         }
         var byDay = r.Days.ToDictionary(d => d.Day);
@@ -60,8 +62,13 @@ public static class Bars
         {
             var d = start.AddDays(i);
             byDay.TryGetValue(d.Year * 10000 + d.Month * 100 + d.Day, out var t);
-            var label = kind == Periods.Kind.Week ? d.ToString("ddd", inv) : d.ToString("d MMM", inv);
-            return new Controls.Bar(label, t?.NetIn ?? 0, t?.NetOut ?? 0, d.ToString("dddd d MMM", inv));
+            var label = kind == Periods.Kind.Week
+                ? Fmt.WeekdayShort(d)
+                : (Strings.IsEnglish ? d.ToString("d MMM", inv) : $"{d.Month}/{d.Day}");
+            var title = Strings.IsEnglish
+                ? d.ToString("dddd d MMM", inv)
+                : Strings.F("date.barDayTitle", "{0}/{1} {2}", d.Month, d.Day, Fmt.WeekdayShort(d));
+            return new Controls.Bar(label, t?.NetIn ?? 0, t?.NetOut ?? 0, title);
         }).ToList();
     }
 }

@@ -1,3 +1,5 @@
+using GlassRea.Core.Localization;
+
 namespace GlassRea.Core.Protocol;
 
 /// <summary>What kind of thing a device is, as the scanner judged it. Stored and sent as these strings.</summary>
@@ -21,20 +23,20 @@ public static class DeviceKinds
     /// <summary>Plain words for a kind, as in "Samsung phone".</summary>
     public static string Noun(string? kind) => kind switch
     {
-        Router => "router",
-        Computer => "computer",
-        Phone => "phone",
-        Tablet => "tablet",
-        Tv => "TV",
-        Speaker => "speaker",
-        Printer => "printer",
-        Console => "game console",
-        Camera => "camera",
-        Watch => "watch",
-        SmartHome => "smart home device",
-        Storage => "network storage",
-        Network => "network device",
-        _ => "device",
+        Router => Strings.T("deviceKind.router", "router"),
+        Computer => Strings.T("deviceKind.computer", "computer"),
+        Phone => Strings.T("deviceKind.phone", "phone"),
+        Tablet => Strings.T("deviceKind.tablet", "tablet"),
+        Tv => Strings.T("deviceKind.tv", "TV"),
+        Speaker => Strings.T("deviceKind.speaker", "speaker"),
+        Printer => Strings.T("deviceKind.printer", "printer"),
+        Console => Strings.T("deviceKind.console", "game console"),
+        Camera => Strings.T("deviceKind.camera", "camera"),
+        Watch => Strings.T("deviceKind.watch", "watch"),
+        SmartHome => Strings.T("deviceKind.smart_home", "smart home device"),
+        Storage => Strings.T("deviceKind.storage", "network storage"),
+        Network => Strings.T("deviceKind.network", "network device"),
+        _ => Strings.T("deviceKind.unknown", "device"),
     };
 }
 
@@ -74,7 +76,9 @@ public static class DeviceLabel
     {
         if (!string.IsNullOrWhiteSpace(d.CustomName)) return d.CustomName.Trim();
         if (!string.IsNullOrWhiteSpace(d.Name)) return d.Name.Trim();
-        return What(d) ?? (d.Randomized ? "Private device" : "Unnamed device");
+        return What(d) ?? (d.Randomized
+            ? Strings.T("deviceLabel.private", "Private device")
+            : Strings.T("deviceLabel.unnamed", "Unnamed device"));
     }
 
     public const int MaxNameLength = 40;
@@ -101,7 +105,9 @@ public static class DeviceLabel
     /// <summary>What the device is, without its name: "iPhone", "Samsung phone", "Greenpacket router". Null when unknown.</summary>
     public static string? What(DeviceInfo d)
     {
-        if (d.IsGateway) return d.Vendor is null ? "Router" : $"{d.Vendor} router";
+        if (d.IsGateway) return d.Vendor is null
+            ? Strings.T("deviceLabel.router", "Router")
+            : Strings.F("deviceLabel.vendorRouter", "{0} router", d.Vendor);
         if (!string.IsNullOrWhiteSpace(d.Model)) return d.Model.Trim();
         var apple = d.Os switch
         {
@@ -114,9 +120,9 @@ public static class DeviceLabel
         };
         if (apple is not null) return apple;
         var noun = DeviceKinds.Noun(d.Kind);
-        if (d.Vendor is not null) return $"{d.Vendor} {noun}";
-        if (d.Os is DeviceOs.Windows && d.Kind is DeviceKinds.Computer) return "Windows PC";
-        if (DeviceOs.Display(d.Os) is { } os && d.Kind is not (null or DeviceKinds.Unknown)) return $"{os} {noun}";
+        if (d.Vendor is not null) return Strings.F("deviceLabel.qualified", "{0} {1}", d.Vendor, noun);
+        if (d.Os is DeviceOs.Windows && d.Kind is DeviceKinds.Computer) return Strings.T("deviceLabel.windowsPc", "Windows PC");
+        if (DeviceOs.Display(d.Os) is { } os && d.Kind is not (null or DeviceKinds.Unknown)) return Strings.F("deviceLabel.qualified", "{0} {1}", os, noun);
         if (d.Kind is not (null or DeviceKinds.Unknown)) return char.ToUpperInvariant(noun[0]) + noun[1..];
         return null;
     }
