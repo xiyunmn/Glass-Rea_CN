@@ -74,4 +74,14 @@ public class ThroughTunnelTests
         acc.AddThroughTunnel(Warp, t, 5000, outbound: false);
         Assert.Equal(0, acc.Live(t, 1).In.Sum());
     }
+
+    [Fact]
+    public void FirstRefreshRunsImmediatelyWithoutInt64Underflow()
+    {
+        // Regression: subtracting long.MinValue from a positive TickCount64 overflows to negative in unchecked C#.
+        Assert.True(GlassRea.Service.Capture.EtwCapture.IntervalElapsed(0, -1, 15_000));
+        Assert.True(GlassRea.Service.Capture.EtwCapture.IntervalElapsed(21_098_104, -1, 15_000));
+        Assert.False(GlassRea.Service.Capture.EtwCapture.IntervalElapsed(10_000, 1_000, 15_000));
+        Assert.True(GlassRea.Service.Capture.EtwCapture.IntervalElapsed(20_000, 1_000, 15_000));
+    }
 }

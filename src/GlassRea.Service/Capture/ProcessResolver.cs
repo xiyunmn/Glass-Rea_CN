@@ -60,7 +60,7 @@ public sealed class ProcessResolver(ServiceState state, ILogger<ProcessResolver>
         return Keep(app);
     }
 
-    private AppIdentity Keep(AppIdentity app) { _byKey.TryAdd(app.Key, app); return app; }
+    private AppIdentity Keep(AppIdentity app) { _byKey[app.Key] = app; return app; }
 
     private AppIdentity Identify(int pid, string path)
     {
